@@ -1,0 +1,21 @@
+# أسرار وإعدادات محلية
+config.json
+serviceAccount.json
+*.pem
+.env
+
+# بيانات التشغيل
+shop.db
+shop.db-wal
+shop.db-shm
+device.log
+
+# بايثون
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ميديا
+docs/demo.mp4
+docs/shots/
