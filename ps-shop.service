@@ -1,0 +1,19 @@
+# انسخ الملف ده إلى /etc/systemd/system/ps-shop.service
+# وعدّل المسار لو المشروع في مكان تاني، وبعدين:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ps-shop
+[Unit]
+Description=PS Shop screens server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/ps-shop
+ExecStart=/usr/bin/python3 /home/pi/ps-shop/server.py
+Restart=always
+RestartSec=3
+User=pi
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,71 @@
+{
+  "shop_name": "بلايستيشن فايف",
+  "shop_phone": "",
+  "currency": "جنيه",
+  "pin": "CHANGE_ME",
+  "port": 5000,
+  "driver": "sim",
+  "price_per_hour": 30,
+  "screens": [
+    {
+      "num": 1,
+      "name": "جهاز 1",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.101",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 2,
+      "name": "جهاز 2",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.102",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 3,
+      "name": "جهاز 3",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.103",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 4,
+      "name": "جهاز 4",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.104",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 5,
+      "name": "جهاز 5",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.105",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 6,
+      "name": "جهاز 6",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.106",
+      "plug_deviceid": ""
+    },
+    {
+      "num": 7,
+      "name": "جهاز 7",
+      "tier": "PS5",
+      "price_per_hour": 30,
+      "plug_ip": "192.168.1.107",
+      "plug_deviceid": ""
+    }
+  ],
+  "esp32": {
+    "url": "http://192.168.1.60",
+    "api_key": "change-this-secret"
+  }
+}
