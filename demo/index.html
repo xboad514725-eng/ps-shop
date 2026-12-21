@@ -157,9 +157,33 @@
     .paper{width:auto;box-shadow:none}
     .paper .no-print{display:none}
   }
+
+  /* ===== بوابة دخول الديمو (مش أمان حقيقي) ===== */
+  #login3{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
+    padding:20px;z-index:90}
+  #login3.hide{display:none}
+  #login3 .box{width:100%;max-width:330px}
+  #login3 h2{text-align:center;margin:0 0 4px;font-size:19px}
+  #login3 .note{text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+  #login3 input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:11px;margin-bottom:10px;
+    border:1px solid var(--line);background:#0f1830;color:var(--text)}
+  #login3 button{width:100%;font:inherit;font-size:16px;padding:13px;border-radius:11px;
+    border:1px solid #5b8cff;background:var(--on);color:#fff}
+  #login3 .demo-creds{margin-top:12px;font-size:12px;color:#ffe6a8;background:#3a2f10;border:1px solid #ffb020;
+    border-radius:10px;padding:8px 10px;text-align:center;line-height:1.7}
+  #loginerr2{color:var(--danger);font-size:13px;min-height:18px;margin-top:6px;text-align:center}
 </style>
 </head>
 <body>
+<div id="login3"><div class="box">
+  <h2>بلايستيشن فايف <span class="badge">نسخة تجريبية</span></h2>
+  <div class="note">صفحة تجريبية — ده دخول ديمو بس (admin / admin). الباسورد مكتوب في كود الصفحة، فمش حماية حقيقية.</div>
+  <input id="lu" type="text" placeholder="اسم المستخدم" autocomplete="username">
+  <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password">
+  <button id="btnLogin2">دخول</button>
+  <div id="loginerr2"></div>
+  <div class="demo-creds">بيانات الديمو: <b>admin</b> / <b>admin</b><br>أي حد يفتح كود الصفحة يشوفها — عشان كده دي تجربة مش أمان.</div>
+</div></div>
 <header class="top">
   <div class="brand">
     <h1>بلايستيشن فايف <span class="badge">نسخة تجريبية</span></h1>
@@ -168,6 +192,7 @@
   <div class="row" style="display:flex;gap:6px">
     <button class="iconbtn" id="btnNotify">تنبيهات</button>
     <button class="iconbtn" id="btnReset">إعادة ضبط</button>
+    <button class="iconbtn" id="btnLogout2">خروج</button>
   </div>
 </header>
 
@@ -453,6 +478,31 @@
   $("receiptOverlay").onclick=function(e){ if(e.target===$("receiptOverlay")){$("receiptOverlay").classList.remove("on");} };
 
   document.addEventListener("click",function once(){unlockAudio();document.removeEventListener("click",once);});
+
+  // ===== بوابة دخول الديمو =====
+  // ملاحظة مهمة: دي بوابة عرض بس (demo gate) — الباسورد هنا مكتوب في الكود،
+  // وأي حد يفتح الصفحة يقدر يقراه. الأمان الحقيقي في النسخة اللي على سيرفر المحل
+  // وفي نسخة السحابة (Supabase Auth).
+  var DEMO_USER="admin", DEMO_PASS="admin";
+  function demoAuthed(){return localStorage.getItem("ps_demo_auth")==="1";}
+  function applyAuth(){
+    if(demoAuthed()){$("login3").classList.add("hide");}
+    else{$("login3").classList.remove("hide");}
+  }
+  $("btnLogin2").onclick=function(){
+    var u=($("lu").value||"").trim(), p=$("lp").value||"";
+    if(u===DEMO_USER&&p===DEMO_PASS){
+      localStorage.setItem("ps_demo_auth","1");$("loginerr2").textContent="";applyAuth();unlockAudio();render();
+    } else {
+      $("loginerr2").textContent="اسم المستخدم أو الباسورد غلط";
+    }
+  };
+  $("lp").addEventListener("keydown",function(e){if(e.key==="Enter"){$("btnLogin2").click();}});
+  $("btnLogout2") && ($("btnLogout2").onclick=function(){
+    localStorage.removeItem("ps_demo_auth");applyAuth();
+  });
+  applyAuth();
+
   render();
 })();
 </script>
