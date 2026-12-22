@@ -130,6 +130,16 @@
     -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}
   .start::before{background:linear-gradient(135deg,#9FD4FF,#3E9BFF 45%,#38E1C6)}
   .stop::before{background:linear-gradient(135deg,#FFC2C8,#FF5468 45%,#FFB86B)}
+  .rcard{background:linear-gradient(180deg,rgba(255,184,107,.10),rgba(255,255,255,.02));
+    border:1px solid rgba(255,184,107,.45);border-radius:18px;padding:13px 14px;margin-bottom:11px}
+  .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+  .rhead .rt{font-size:13.5px;font-weight:800;font-family:var(--mono);direction:ltr}
+  .rhead .rd{font-size:12px;color:#FFE0B8;font-variant-numeric:tabular-nums}
+  .rcard table{font-size:12px;border-radius:12px}
+  .rcard th,.rcard td{padding:7px 6px}
+  .rtot{font-size:12px;color:#FFE0B8;margin-top:9px;display:flex;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+  .rtot b{font-family:var(--mono);color:#fff}
+  .rper+.rper{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,184,107,.4)}
   .multiOn{background:linear-gradient(180deg,#5BFF9E,#00C853)!important;color:#03250F!important;
     border:0!important;border-radius:14px!important;font-weight:800!important;letter-spacing:-.01em!important;
     box-shadow:0 0 0 2px rgba(91,255,158,.65),0 0 26px -4px rgba(0,230,118,.75),0 14px 30px -18px rgba(0,200,83,.9)!important;
@@ -347,8 +357,8 @@
   <table><thead><tr><th>جهاز</th><th>جلسات</th><th>دقايق</th><th>وقت اللعب</th><th>مشروبات</th></tr></thead><tbody id="devRows"></tbody></table>
   <h2>كل الجلسات المخلصة</h2>
   <table><thead><tr><th>جهاز</th><th>من</th><th>إلى</th><th>دقايق</th><th>السعر</th><th>وقت زيادة</th><th>فاتورة</th></tr></thead><tbody id="rows"></tbody></table>
-  <h2>فترات الزحمة</h2>
-  <table><thead><tr><th>جهاز</th><th>الفترة</th><th>المدة</th></tr></thead><tbody id="rushList"></tbody></table>
+  <h2>فترات الزحمة والفواتير اللي طلعت فيها</h2>
+  <div id="rushBox"></div>
 </div>
 <div id="drinksView">
   <div class="daybar"><label>قايمة المشروبات</label></div>
@@ -429,13 +439,16 @@
     if(!rows.length) return {on:false, total:0, since:null};
     var open=rows.filter(function(r){return !r.ended_at;})[0];
     if(open) return {on:true, since:new Date(open.started_at), total:0};
-    var last=rows[0];
+    var last=rows.slice().sort(function(a,b){return new Date(b.started_at)-new Date(a.started_at);})[0];
     return {on:false, total:last.ended_at?Math.max(0,(new Date(last.ended_at)-new Date(last.started_at))/1000):0, since:null};
   }
+  function hms(sec){sec=Math.max(0,Math.floor(sec));
+    var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),x=sec%60;
+    var p=function(n){return String(n).padStart(2,"0");};return p(h)+":"+p(m)+":"+p(x);}
   function rushLabel(num){
     var i=rushInfo(num);
-    if(i.on){var sec=(Date.now()-i.since.getTime())/1000;return "● زحمة من "+hhmm(i.since)+" · "+fmt(sec);}
-    if(i.total>0) return "وضع الزحمة · آخر مرة "+Math.max(1,Math.round(i.total/60))+" د";
+    if(i.on){var sec=(Date.now()-i.since.getTime())/1000;return "● زحمة من "+hhmm(i.since)+" · "+hms(sec);}
+    if(i.total>0) return "وضع الزحمة · آخر مرة "+hms(i.total);
     return "وضع الزحمة";
   }
   function dList(x){return (x&&x.drinks)||[];}
@@ -631,6 +644,19 @@
              '<button class="wide rbtn '+(s.rush_mode?"rushOn":"")+'" data-a="rush">'+rushLabel(s.num)+'</button>'+
            '</div>';
   }
+  function setRushLocal(n,on){
+    var nowIso=new Date().toISOString();
+    screens.forEach(function(s){if(Number(s.num)===Number(n)){s.rush_mode=!!on;}});
+    if(on){
+      if(!rushPeriods.some(function(r){return Number(r.screen_num)===Number(n)&&!r.ended_at;})){
+        rushPeriods=rushPeriods.concat([{id:"local-"+Date.now(),screen_num:Number(n),started_at:nowIso,ended_at:null}]);
+      }
+    }else{
+      rushPeriods=rushPeriods.map(function(r){
+        return (Number(r.screen_num)===Number(n)&&!r.ended_at)?Object.assign({},r,{ended_at:nowIso}):r;});
+    }
+    render();
+  }
   function elapsed(a){return Math.max((Date.now()-ts(a.start_ts))/1000,0);}
   function remaining(a){return a.end_ts?Math.max((ts(a.end_ts)-Date.now())/1000,0):null;}
 
@@ -639,11 +665,15 @@
     screens.forEach(function(s){
       var el=$("tile"+s.num);
       if(!el){el=document.createElement("div");el.id="tile"+s.num;el.className="tile";grid.appendChild(el);}
-      var a=act(s), key=a?("on"+a.id+"d"+dList(a).map(function(x){return x.id;}).join(".")):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0));
+      var a=act(s), ri0=rushInfo(s.num);
+      var rkey="|"+(s.rush_mode?1:0)+(ri0.since?"@"+ri0.since.getTime():"")+(ri0.total?"#"+Math.round(ri0.total):"");
+      var key=(a?("on"+a.id+"d"+dList(a).map(function(x){return x.id;}).join(".")):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0)))+rkey;
       if(el.dataset.key!==key){el.dataset.key=key;el.innerHTML=tileHTML(s);}
       var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
       var isOver=!!(a&&a.end_ts&&Date.now()>new Date(a.end_ts).getTime());
       el.className="tile"+(a?" active":"")+(warn&&!isOver?" warn":"")+(isOver?" over":"")+((!a&&multiMode[s.num])?" multi":"");
+      var rb0=el.querySelector(".rbtn");
+      if(rb0){rb0.textContent=rushLabel(s.num);rb0.className="wide rbtn"+(s.rush_mode?" rushOn":"");}
       if(a){
         nActive++; live+=sessionPrice(a,null);
         el.querySelector(".time").textContent=(a.kind==="open")?fmt(elapsed(a)):fmt(rem);
@@ -653,7 +683,6 @@
         var tp=el.querySelector(".tPlay"); if(tp){tp.textContent=money(p)+" ج";
           var td=el.querySelector(".tDrinks"); if(td) td.textContent=money(dTotal(a))+" ج";
           var tt=el.querySelector(".tTotal"); if(tt) tt.textContent=money(p+dTotal(a))+" ج";}
-        var rb2=el.querySelector(".rbtn"); if(rb2) rb2.textContent=rushLabel(s.num);
         var ovEl=el.querySelector(".ovt");
         if(ovEl&&a.end_ts){var osec=Math.max(0,(Date.now()-new Date(a.end_ts).getTime())/1000);ovEl.textContent=fmt(osec);}
         var rr=currentRate(a), rl=el.querySelector(".rate");
@@ -724,10 +753,14 @@
     if(a==="rush"){
       var cur=screens.filter(function(x){return x.num===n;})[0]||{};
       var to=!cur.rush_mode;
+      setRushLocal(n,to);
+      toast(to?"وضع الزحمة اتفتح للجهاز "+n+" — الفيشة مش هتتقفل":"وضع الزحمة اتقفل للجهاز "+n);
       rpc("set_rush",{p_shop:SHOP_ID,p_screen:n,p_on:to}).then(function(){
-        toast(to?"وضع الزحمة اتفتح للجهاز "+n+" — الفيشة مش هتتقفل":"وضع الزحمة اتقفل للجهاز "+n);
         load();
-      }).catch(function(e){toast(e.message);});
+      }).catch(function(e){
+        setRushLocal(n,!to);
+        toast(e.message);
+      });
       return;
     }
     if(a==="drink"){
@@ -846,6 +879,58 @@
   function dtOf(iso){if(!iso){return "—";}var d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+hhmmOf(iso);}
   var dayRows=[], dayKey="";
   function ymd(d){var p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+  function minsOf(a,b){return Math.max(0,Math.round((b-a)/60000));}
+  function drinksTxt(x){
+    var d=(x.drinks||[]);
+    if(!d.length){return "—";}
+    return d.map(function(k){return k.name+" ×"+(k.qty||1);}).join("، ");
+  }
+  function inRush(x,st,endT){
+    var t=new Date(x.closed_ts||x.end_ts).getTime();
+    return t>=st.getTime()&&t<=endT.getTime();
+  }
+  function drawRush(list){
+    var box=$("rushBox"); if(!box){return;}
+    var per=(rushPeriods||[]).slice().sort(function(a,b){return new Date(a.started_at)-new Date(b.started_at);});
+    if(!per.length){box.innerHTML='<div class="muted" style="font-size:12.5px;padding:6px 2px">مفيش فترات زحمة في اليوم ده</div>';return;}
+    var by={};
+    per.forEach(function(r){var k=String(r.screen_num);(by[k]=by[k]||[]).push(r);});
+    box.innerHTML=Object.keys(by).sort(function(a,b){return Number(a)-Number(b);}).map(function(k){
+      var rowsHtml=by[k].map(function(r){
+        var st=new Date(r.started_at), en=r.ended_at?new Date(r.ended_at):null, endT=en||new Date();
+        var inv=(list||[]).filter(function(x){return inRush(x,st,endT);})
+          .sort(function(a,b){return new Date(a.closed_ts||a.end_ts)-new Date(b.closed_ts||b.end_ts);});
+        var play=inv.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+        var dr=inv.reduce(function(a,x){return a+dTotal(x);},0);
+        var ot=inv.reduce(function(a,x){return a+((x.overtime_accepted===true)?(Number(x.overtime_amount)||0):0);},0);
+        var body=inv.map(function(x){
+          var ov=((x.overtime_seconds||0)>0)
+            ?(x.overtime_accepted===true?('+'+money(x.overtime_amount)):(x.overtime_accepted===false?'<span class="muted">متجاهل</span>':'<span class="chipR">محتاج قرار</span>'))
+            :"—";
+          var dTot=dTotal(x);
+          return '<tr><td><a href="#" data-receipt="'+x.id+'">#'+x.id+'</a></td>'+
+            '<td dir="ltr">'+hhmmOf(x.start_ts)+'</td>'+
+            '<td dir="ltr">'+hhmmOf(x.closed_ts||x.end_ts)+'</td>'+
+            '<td>'+(x.minutes||0)+'</td>'+
+            '<td>'+money(x.price)+'</td>'+
+            '<td style="white-space:normal;min-width:86px">'+drinksTxt(x)+'</td>'+
+            '<td>'+(dTot?money(dTot):"—")+'</td>'+
+            '<td>'+ov+'</td></tr>';
+        }).join("");
+        return '<div class="rper"><div class="rhead"><span class="rt">'+hhmmOf(r.started_at)+' → '+(en?hhmmOf(r.ended_at):'شغال')+'</span>'+
+          '<span class="rd">'+(en?minsOf(st,en)+' دقيقة':('مفتوح · '+minsOf(st,new Date())+' دقيقة'))+'</span></div>'+
+          (inv.length
+            ?('<table><thead><tr><th>فاتورة</th><th>من</th><th>إلى</th><th>دقايق</th><th>لعب</th><th>مشروبات</th><th>مشروبات ج</th><th>وقت زيادة</th></tr></thead><tbody>'+body+'</tbody></table>'+
+              '<div class="rtot"><span>فواتير <b>'+inv.length+'</b></span><span>وقت لعب <b>'+money(play)+'</b></span>'+
+              '<span>مشروبات <b>'+money(dr)+'</b></span><span>وقت زيادة <b>'+money(ot)+'</b></span>'+
+              '<span>إجمالي <b>'+money(play+dr+ot)+'</b></span></div>')
+            :'<div class="muted" style="font-size:12px;padding:4px 2px">مفيش فواتير طلعت في الفترة دي</div>')+
+          '</div>';
+      }).join("");
+      return '<div class="rcard"><div class="rhead"><span class="rt" style="font-size:15px">جهاز '+k+'</span>'+
+        '<span class="rd">'+(by[k].length===1?"فترة واحدة":(by[k].length+" فترات"))+'</span></div>'+rowsHtml+'</div>';
+    }).join("");
+  }
   function drawReport(list){
     var paid=list.filter(counted);
     var rev=paid.reduce(function(a,x){return a+(Number(x.price)||0);},0);
@@ -867,11 +952,7 @@
     }).join("")||'<tr><td colspan="5" class="muted">مفيش جلسات</td></tr>';
     var otTot=list.reduce(function(a,x){return a+((x.overtime_accepted===true)?(Number(x.overtime_amount)||0):0);},0);
     $("rOt").textContent=money(otTot);
-    $("rushList").innerHTML=(rushPeriods||[]).map(function(r){
-      var end=r.ended_at?hhmmOf(r.ended_at):"شغال";
-      return '<tr><td>جهاز '+(r.screen_num||"—")+'</td><td dir="ltr">'+hhmmOf(r.started_at)+' → '+end+'</td><td>'+
-        (r.ended_at?Math.round((new Date(r.ended_at)-new Date(r.started_at))/60000)+" دقيقة":"مفتوح")+'</td></tr>';
-    }).join("")||'<tr><td colspan="3" class="muted">مفيش فترات زحمة النهاردة</td></tr>';
+    drawRush(list);
     $("rows").innerHTML=list.map(function(x){
       return "<tr><td>جهاز "+x.screen_num+changeChip(x)+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
              "<td>"+(x.minutes||0)+"</td><td>"+money(x.price)+"</td>"+
@@ -886,24 +967,54 @@
     dayKey=d;
     $("rDate").textContent=d;
     var a=new Date(d+"T00:00:00"), b2=new Date(a.getTime()+86400000);
-    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,overtime_seconds,overtime_amount,overtime_accepted,closed_by,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
-         "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500")
-      .then(function(list){
+    var qS=rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,overtime_seconds,overtime_amount,overtime_accepted,closed_by,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
+         "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500");
+    var qR=rest("rush_periods?select=id,screen_num,started_at,ended_at&shop_id=eq."+SHOP_ID+
+         "&started_at=lt."+b2.toISOString()+"&or=(ended_at.is.null,ended_at.gte."+a.toISOString()+")&order=started_at.asc&limit=300");
+    Promise.all([qS,qR])
+      .then(function(res){
         if(dayKey!==d){return;}
-        dayRows=(list||[]).map(function(x){x.drinks=(x.session_drinks||[]).filter(function(d){return !d.removed_at;});return x;});
+        rushPeriods=res[1]||[];
+        dayRows=(res[0]||[]).map(function(x){x.drinks=(x.session_drinks||[]).filter(function(d){return !d.removed_at;});return x;});
         drawReport(dayRows);
       })
       .catch(function(e){ $("rows").innerHTML='<tr><td colspan="6" class="muted">مش قادر أجيب بيانات اليوم: '+e.message+'</td></tr>'; });
   }
+  function cq(v){v=String(v==null?"":v);return /[",\n]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v;}
+  function rowOf(a){return a.map(cq).join(",");}
   function csv(){
-    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","وقت اللعب","المشروبات","الإجمالي","محسوب في الإيراد"];
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"};
-    var lines=[head.join(",")];
-    (dayRows.length?dayRows:[]).slice().reverse().forEach(function(x){
-      var rate=(Number(x.price)||0)/(Number(x.minutes)||1);
-      lines.push([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
-                  x.minutes||0,money(x.price),money(dTotal(x)),money((Number(x.price)||0)+dTotal(x)),counted(x)?"نعم":"لا (فكة)"].join(","));
+    var lines=[];
+    lines.push(rowOf(["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","وقت اللعب","تفاصيل المشروبات","المشروبات (جنيه)","وقت زيادة","الإجمالي","محسوب في الإيراد"]));
+    (dayRows||[]).slice().reverse().forEach(function(x){
+      lines.push(rowOf([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
+        x.minutes||0,money(x.price),drinksTxt(x),money(dTotal(x)),
+        ((x.overtime_accepted===true)?money(x.overtime_amount):"0"),
+        money((Number(x.price)||0)+dTotal(x)+((x.overtime_accepted===true)?(Number(x.overtime_amount)||0):0)),
+        counted(x)?"نعم":"لا (فكة)"]));
     });
+    var per=(rushPeriods||[]).slice().sort(function(a,b){return new Date(a.started_at)-new Date(b.started_at);});
+    lines.push("");
+    lines.push(rowOf(["فترات الزحمة"]));
+    if(!per.length){
+      lines.push(rowOf(["مفيش فترات زحمة في اليوم ده"]));
+    }else{
+      lines.push(rowOf(["الجهاز","بداية الزحمة","نهاية الزحمة","مدة الزحمة (دقيقة)","رقم الفاتورة","بداية الفاتورة","نهاية الفاتورة","مدة الجلسة (دقيقة)","وقت اللعب","تفاصيل المشروبات","المشروبات (جنيه)","وقت زيادة محتسب","إجمالي الفاتورة","محسوب في الإيراد"]));
+      per.forEach(function(r){
+        var st=new Date(r.started_at), en=r.ended_at?new Date(r.ended_at):null, endT=en||new Date();
+        var dur=en?minsOf(st,en):minsOf(st,new Date());
+        var base=[r.screen_num,dtOf(r.started_at),en?dtOf(r.ended_at):"شغال",dur];
+        var inv=(dayRows||[]).filter(function(x){return inRush(x,st,endT);})
+          .sort(function(a,b){return new Date(a.closed_ts||a.end_ts)-new Date(b.closed_ts||b.end_ts);});
+        if(!inv.length){lines.push(rowOf(base.concat(["","","","","","","","","",""])));return;}
+        inv.forEach(function(x){
+          lines.push(rowOf(base.concat([x.id,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),x.minutes||0,money(x.price),drinksTxt(x),money(dTotal(x)),
+            ((x.overtime_accepted===true)?money(x.overtime_amount):"0"),
+            money((Number(x.price)||0)+dTotal(x)+((x.overtime_accepted===true)?(Number(x.overtime_amount)||0):0)),
+            counted(x)?"نعم":"لا (فكة)"])));
+        });
+      });
+    }
     var blob=new Blob([String.fromCharCode(65279)+lines.join(String.fromCharCode(10))],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
