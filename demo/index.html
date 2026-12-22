@@ -255,6 +255,8 @@
   .badge{display:inline-block;background:linear-gradient(90deg,#3E9BFF,#38E1C6);color:#04203f;font-size:10.5px;font-weight:600;
     padding:5px 12px;border-radius:999px;letter-spacing:.12em;text-transform:uppercase;
     vertical-align:middle;margin-inline-start:6px;font-family:var(--mono)}
+  .lbar{background:rgba(0,200,83,.14);border:1px solid rgba(0,230,118,.5);color:#CFFFE2;
+    border-radius:14px;padding:9px 13px;font-size:12px;margin-bottom:12px;text-align:center}
   .cloudbar{background:rgba(62,155,255,.16);border:1px solid rgba(62,155,255,.55);color:#DCEBFF;border-radius:14px;
     padding:10px 13px;font-size:12px;margin-bottom:12px;line-height:1.55;}
   #receiptOverlay{position:fixed;inset:0;background:rgba(0,18,45,.8);display:none;
@@ -314,6 +316,7 @@
   </div>
 </header>
 
+<div class="lbar" id="localbar" style="display:none">متصل بسيرفر المحل — كل حاجة بتتسجل هنا على الجهاز</div>
 <div class="cloudbar" id="cloudbar">
   الحالة والجلسات على Supabase · أوامر التشغيل بتتنفذ على الرانر المحلي اللي على شبكة المحل.
 </div>
@@ -376,7 +379,7 @@
     <button id="btnAddDrink" class="ghost" style="width:auto;padding:11px 16px">إضافة</button>
   </div>
 </div>
-<footer>العدّاد على السيرفر المحلي · الصفحة بتعرض وتبعت أوامر</footer>
+<footer id="footNote">العدّاد على السيرفر المحلي · الصفحة بتعرض وتبعت أوامر</footer>
 <div id="toast" role="status"></div>
 
 <div id="modal"><div class="sheet">
@@ -512,64 +515,170 @@
     return fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:hdr(),body:JSON.stringify(args)})
       .then(function(r){return r.text().then(function(t){if(!r.ok){throw new Error("("+r.status+") "+t.slice(0,160));}return t?JSON.parse(t):null;});});
   }
-  // اسم المستخدم بيتحوّل لإيميل عبر دالة login_email في قاعدة البيانات،
-  // والباسورد بيتفحص عند Supabase Auth (مش مخزّن في الصفحة).
+
+  // ---------- طبقة البيانات ----------
+  // الصفحة دي بتشتغل في مكانين: من سيرفر المحل (المصدر الأساسي) أو من نسخة السحابة.
+  // لو /api/health ردّ يبقى إحنا على سيرفر المحل وكل حاجة بتروح عليه.
+  var LOCAL=false, LOCAL_BASE="", READONLY=false;
+  function lreq(path, body, method){
+    var opt={method:method||(body?"POST":"GET"),credentials:"same-origin",headers:{}};
+    if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body);}
+    return fetch(LOCAL_BASE+path,opt).then(function(r){
+      return r.text().then(function(t){
+        var d=null; try{d=t?JSON.parse(t):null;}catch(e){d=null;}
+        if(!r.ok){throw new Error((d&&d.error)||("("+r.status+")"));}
+        return d;
+      });
+    });
+  }
+  function detectLocal(){
+    return fetch("/api/health",{cache:"no-store"}).then(function(r){
+      if(!r.ok){return false;}
+      return r.json().then(function(d){return !!(d&&d.local);}).catch(function(){return false;});
+    }).catch(function(){return false;});
+  }
+  // كل الكتابة والقريبة بتمر من هنا: محلي = /api/* ، سحابة = Supabase
+  var API={
+    snapshot:function(){
+      if(LOCAL){return lreq("/api/snapshot");}
+      return rpc("close_due_sessions",{p_shop:SHOP_ID}).catch(function(){}).then(function(){
+        return rpc("shop_snapshot",{p_shop:SHOP_ID});});
+    },
+    start:function(screen,kind,minutes,end,label,rate){
+      if(LOCAL){return lreq("/api/start",{screen:screen,kind:kind,minutes:minutes,end:end,label:label,rate:rate});}
+      return rpc("start_session",{p_shop:SHOP_ID,p_screen:screen,p_kind:kind,p_minutes:minutes,p_end:end,p_label:label,p_rate:rate});
+    },
+    stop:function(screen){
+      if(LOCAL){return lreq("/api/stop",{screen:screen});}
+      return rpc("stop_session",{p_shop:SHOP_ID,p_screen:screen});
+    },
+    extend:function(screen,minutes){
+      if(LOCAL){return lreq("/api/extend",{screen:screen,minutes:minutes});}
+      var cur=active.filter(function(x){return x.screen_num===screen;})[0];
+      if(!cur){return Promise.reject(new Error("مفيش جلسة شغالة"));}
+      var end=new Date(new Date(cur.end_ts).getTime()+minutes*60000).toISOString();
+      return rest("sessions?id=eq."+cur.id,{method:"PATCH",body:{end_ts:end}});
+    },
+    rush:function(screen,on){
+      if(LOCAL){return lreq("/api/rush",{screen:screen,on:on});}
+      return rpc("set_rush",{p_shop:SHOP_ID,p_screen:screen,p_on:on});
+    },
+    rate:function(screen,rate){
+      if(LOCAL){return lreq("/api/rate",{screen:screen,rate:rate});}
+      return rpc("set_rate",{p_shop:SHOP_ID,p_screen:screen,p_rate:rate});
+    },
+    drink:function(screen,drink){
+      if(LOCAL){return lreq("/api/drink",{screen:screen,drink:drink});}
+      return rpc("add_drink",{p_shop:SHOP_ID,p_screen:screen,p_drink:drink});
+    },
+    undrink:function(id){
+      if(LOCAL){return lreq("/api/undrink",{id:id});}
+      return rpc("remove_drink",{p_shop:SHOP_ID,p_id:id});
+    },
+    cleardrinks:function(screen){
+      if(LOCAL){return lreq("/api/cleardrinks",{screen:screen});}
+      return rpc("clear_drinks",{p_shop:SHOP_ID,p_screen:screen});
+    },
+    overtime:function(id,accept,amount){
+      if(LOCAL){return lreq("/api/overtime",{session:id,accept:accept,amount:amount});}
+      return rpc("accept_overtime",{p_shop:SHOP_ID,p_session:id,p_accept:accept,p_amount:amount});
+    },
+    saveDrink:function(id,name,price){
+      if(LOCAL){return lreq("/api/drinks/save",{id:id,name:name,price:price});}
+      if(id){return rest("drinks?id=eq."+id,{method:"PATCH",body:{name:name,price:price}});}
+      return rest("drinks",{method:"POST",body:{shop_id:SHOP_ID,name:name,price:price}});
+    },
+    delDrink:function(id){
+      if(LOCAL){return lreq("/api/drinks/delete",{id:id});}
+      return rest("drinks?id=eq."+id,{method:"PATCH",body:{active:false}});
+    },
+    dayReport:function(day){
+      if(LOCAL){return lreq("/api/report?date="+encodeURIComponent(day));}
+      var a=new Date(day+"T00:00:00"), b2=new Date(a.getTime()+86400000);
+      var qS=rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,overtime_seconds,overtime_amount,overtime_accepted,closed_by,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
+           "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500");
+      var qR=rest("rush_periods?select=id,screen_num,started_at,ended_at&shop_id=eq."+SHOP_ID+
+           "&started_at=lt."+b2.toISOString()+"&or=(ended_at.is.null,ended_at.gte."+a.toISOString()+")&order=started_at.asc&limit=300");
+      return Promise.all([qS,qR]).then(function(res){
+        return {sessions:res[0]||[], rush_periods:res[1]||[]};
+      });
+    },
+    me:function(){
+      if(LOCAL){return lreq("/api/me");}
+      return rpc("password_is_default",{}).then(function(v){
+        return {authenticated:!!token, default_password:String(v).trim()==="true", local:false};
+      });
+    },
+    login:function(user,pass){
+      if(LOCAL){return lreq("/api/login",{username:user,password:pass});}
+      return fetch(SUPABASE_URL+"/rest/v1/rpc/login_email",{method:"POST",
+        headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({p_username:user})})
+        .then(function(r){return r.text().then(function(t){
+          if(!r.ok){throw new Error("مش قادر أتحقق من الاسم");}
+          var em=t?JSON.parse(t):null;
+          if(!em){throw new Error("اسم المستخدم أو الباسورد غلط");}
+          return em;});})
+        .then(function(email){
+          return fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",
+            headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+            body:JSON.stringify({email:email,password:pass})});
+        })
+        .then(function(r){return r.json().then(function(d){
+          if(!r.ok){throw new Error("اسم المستخدم أو الباسورد غلط");}
+          token=d.access_token; localStorage.setItem("ps_token",token);
+          return {ok:true};
+        });});
+    },
+    logout:function(){
+      localStorage.removeItem("ps_token"); token="";
+      if(LOCAL){return lreq("/api/logout",{}).catch(function(){});}
+      return Promise.resolve();
+    },
+    changePw:function(np){
+      if(LOCAL){return lreq("/api/password",{new:np});}
+      return fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
+        headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({password:np})})
+        .then(function(r){return r.text().then(function(t){
+          if(!r.ok){throw new Error("مش قادر أغيّر الباسورد: "+t.slice(0,80));}
+          return fetch(SUPABASE_URL+"/rest/v1/rpc/clear_default_password",{method:"POST",headers:hdr(),body:"{}"});
+        });});
+    }
+  };
+  // تسجيل الدخول: محلي = /api/login بكوكي، سحابة = Supabase Auth
   function login(){
     $("loginerr").textContent="";
-    var uname=$("email").value.trim();
-    fetch(SUPABASE_URL+"/rest/v1/rpc/login_email",{method:"POST",
-      headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({p_username:uname})})
-      .then(function(r){return r.text().then(function(t){
-        if(!r.ok){throw new Error("مش قادر أتحقق من الاسم");}
-        var em=t?JSON.parse(t):null;
-        if(!em){throw new Error("اسم المستخدم أو الباسورد غلط");}
-        return em;});})
-      .then(function(email){
-        return fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",
-          headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
-          body:JSON.stringify({email:email,password:$("pass").value})});
-      })
-      .then(function(r){return r.json().then(function(d){
-        if(!r.ok){throw new Error("اسم المستخدم أو الباسورد غلط");}
-        token=d.access_token; localStorage.setItem("ps_token",token);
-        $("login2").classList.add("hide"); load(); setInterval(load,3000);
+    API.login($("email").value.trim(), $("pass").value)
+      .then(function(){
+        $("login2").classList.add("hide");
+        startLoop();
         checkDefaultPassword();
-      });})
+      })
       .catch(function(e){$("loginerr").textContent=e.message;});
   }
   // لو الباسورد لسه admin الافتراضي، بنطالبه يغيّره
   function checkDefaultPassword(){
-    fetch(SUPABASE_URL+"/rest/v1/rpc/password_is_default",{method:"POST",headers:hdr(),body:"{}"})
-      .then(function(r){return r.text();})
-      .then(function(t){
-        if(String(t).trim()==="true"){ $("pwarn2").style.display="block"; }
-      }).catch(function(){});
+    API.me().then(function(d){
+      if(d&&d.default_password){$("pwarn2").style.display="block";}
+    }).catch(function(){});
   }
   $("btnChangePw").onclick=function(){
     var np=$("newpw").value;
     if(!np||np.length<6){$("pwerr").textContent="الباسورد الجديد لازم 6 حروف على الأقل";return;}
-    fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
-      headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"},
-      body:JSON.stringify({password:np})})
-      .then(function(r){return r.text().then(function(t){
-        if(!r.ok){throw new Error("مش قادر أغيّر الباسورد: "+t.slice(0,80));}
-        return fetch(SUPABASE_URL+"/rest/v1/rpc/clear_default_password",{method:"POST",headers:hdr(),body:"{}"});
-      });})
+    API.changePw(np)
       .then(function(){ $("pwarn2").style.display="none"; $("newpw").value=""; toast("الباسورد اتغيّر"); })
       .catch(function(e){ $("pwerr").textContent=e.message; });
   };
   $("btnLogin").onclick=login;
   $("pass").addEventListener("keydown",function(e){if(e.key==="Enter"){login();}});
-  $("btnOut").onclick=function(){localStorage.removeItem("ps_token");token="";location.reload();};
+  $("btnOut").onclick=function(){API.logout().then(function(){location.reload();});};
 
   // ---------- data ----------
   var lastSnap="", mutStamp=0;
   function load(){
     var stamp=mutStamp;
-    rpc("close_due_sessions",{p_shop:SHOP_ID}).catch(function(){}).then(function(){
-      return rpc("shop_snapshot",{p_shop:SHOP_ID});
-    }).then(function(snap){
+    API.snapshot().then(function(snap){
       if(!snap){return;}
       if(stamp!==mutStamp){load();return;}
       var sig=JSON.stringify(snap);
@@ -579,7 +688,7 @@
       closedToday=Number(t.sum)||0; todayCount=Number(t.n)||0; closedDrinks=Number(t.drinks)||0;
       closedOvertime=Number(t.overtime)||0;
       graceMin=Number(snap.grace)||3; rushPeriods=snap.rush_periods||[];
-      $("cloudbar").style.display="none";
+      if(LOCAL){$("cloudbar").style.display="none";}
       if(sig===lastSnap){return;}
       lastSnap=sig;
       render();
@@ -587,7 +696,7 @@
     }).catch(function(e){
       if(String(e.message).indexOf("401")>=0||String(e.message).indexOf("JWT")>=0){localStorage.removeItem("ps_token");location.reload();return;}
       $("cloudbar").style.display="block";
-      $("cloudbar").textContent="مفيش اتصال بالسحابة: "+e.message;
+      $("cloudbar").textContent=(LOCAL?"مفيش اتصال بسيرفر المحل: ":"مفيش اتصال بالسحابة: ")+e.message;
     });
   }
 
@@ -726,8 +835,8 @@
   },1000);
 
   // ---------- actions ----------
-  function start(screen, body){
-    rpc("start_session", Object.assign({p_shop:SHOP_ID,p_screen:screen},body))
+  function start(screen, kind, minutes, end, label, rate){
+    API.start(screen, kind, minutes, end, label, rate)
       .then(function(){toast("الجهاز شغال");load();})
       .catch(function(e){toast(e.message);});
   }
@@ -737,10 +846,11 @@
   });
   $("grid").addEventListener("click",function(e){
     var b=e.target.closest("button"); if(!b) return;
+    if(READONLY){toast("التحكم من جهاز المحل بس — دي نسخة معاينة");return;}
     var n=parseInt(b.closest(".tile").id.replace("tile",""),10), a=b.dataset.a, m=b.dataset.m;
     if(a==="stop"){
       if(!confirm("تقفل الجهاز "+n+" دلوقتي؟")){return;}
-      rpc("stop_session",{p_shop:SHOP_ID,p_screen:n}).then(function(id){
+      API.stop(n).then(function(res){var id=res&&res.session_id?res.session_id:(typeof res==="number"?res:null);
         toast("اتقفل — الفاتورة بتطلع");
         load();
         if(id){setTimeout(function(){showReceipt(id);setTimeout(function(){window.print();},300);},900);}
@@ -750,8 +860,7 @@
     if(a==="ext"){
       var cur=active.filter(function(x){return x.screen_num===n;})[0];
       if(!cur){return;}
-      var end=new Date(new Date(cur.end_ts).getTime()+3600000).toISOString();
-      rest("sessions?id=eq."+cur.id,{method:"PATCH",body:{end_ts:end}}).then(function(){toast("اتزاد ساعة");load();}).catch(function(err){toast(err.message);});
+      API.extend(n,60).then(function(){toast("اتزاد ساعة");load();}).catch(function(err){toast(err.message);});
       return;
     }
     if(a==="range"){openModal(n);return;}
@@ -760,7 +869,7 @@
       var to=!cur.rush_mode;
       setRushLocal(n,to);
       toast(to?"وضع الزحمة اتفتح للجهاز "+n+" — الفيشة مش هتتقفل":"وضع الزحمة اتقفل للجهاز "+n);
-      rpc("set_rush",{p_shop:SHOP_ID,p_screen:n,p_on:to}).then(function(){
+      API.rush(n,to).then(function(){
         load();
       }).catch(function(e){
         setRushLocal(n,!to);
@@ -769,23 +878,23 @@
       return;
     }
     if(a==="drink"){
-      rpc("add_drink",{p_shop:SHOP_ID,p_screen:n,p_drink:parseInt(b.dataset.id,10)})
+      API.drink(n,parseInt(b.dataset.id,10))
         .then(function(){toast("اتضاف على الحساب");load();}).catch(function(e){toast(e.message);});
       return;
     }
     if(a==="undrink"){
-      rpc("remove_drink",{p_shop:SHOP_ID,p_id:parseInt(b.dataset.id,10)})
+      API.undrink(parseInt(b.dataset.id,10))
         .then(function(){toast("اتشال من الحساب");load();}).catch(function(e){toast(e.message);});
       return;
     }
     if(a==="deldrink"){
-      rest("drinks?id=eq."+b.dataset.id,{method:"PATCH",body:{active:false}})
+      API.delDrink(parseInt(b.dataset.id,10))
         .then(function(){toast("اتشال من القايمة");load();}).catch(function(e){toast(e.message);});
       return;
     }
     if(a==="cleardrinks"){
       if(!confirm("تمسح كل المشروبات من الحساب؟")) return;
-      rpc("clear_drinks",{p_shop:SHOP_ID,p_screen:n})
+      API.cleardrinks(n)
         .then(function(){toast("المشروبات اتمسحت");load();}).catch(function(e){toast(e.message);});
       return;
     }
@@ -793,7 +902,7 @@
       var cur=active.filter(function(x){return x.screen_num===n;})[0];
       if(cur){
         var to=(currentRate(cur)>30.5)?30:MULTI_RATE;
-        rpc("set_rate",{p_shop:SHOP_ID,p_screen:n,p_rate:to}).then(function(){toast(to>30?"ملتي شغال — 40 جنيه/ساعة من دلوقتي":"رجع للعادي — 30 جنيه/ساعة من دلوقتي");load();}).catch(function(e){toast(e.message);});
+        API.rate(n,to).then(function(){toast(to>30?"ملتي شغال — 40 جنيه/ساعة من دلوقتي":"رجع للعادي — 30 جنيه/ساعة من دلوقتي");load();}).catch(function(e){toast(e.message);});
       } else {
         multiMode[n]=!multiMode[n]; saveMulti();
         toast(multiMode[n]?"الجهاز هيتحسب ملتي (40/ساعة)":"رجع عادي (30/ساعة)");
@@ -808,8 +917,8 @@
     }
     if(a==="start"){
       var rate=multiMode[n]?MULTI_RATE:30;
-      if(m==="open"){start(n,{p_kind:"open",p_minutes:null,p_end:null,p_label:"مفتوح",p_rate:rate});}
-      else {start(n,{p_kind:"timed",p_minutes:parseInt(m,10),p_end:null,p_label:(m==="60"?"ساعة":m==="120"?"ساعتين":m+" دقيقة"),p_rate:rate});}
+      if(m==="open"){start(n,"open",null,null,"مفتوح",rate);}
+      else {start(n,"timed",parseInt(m,10),null,(m==="60"?"ساعة":m==="120"?"ساعتين":m+" دقيقة"),rate);}
     }
   });
 
@@ -971,16 +1080,11 @@
     var d=$("rPick").value||ymd(new Date());
     dayKey=d;
     $("rDate").textContent=d;
-    var a=new Date(d+"T00:00:00"), b2=new Date(a.getTime()+86400000);
-    var qS=rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,overtime_seconds,overtime_amount,overtime_accepted,closed_by,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
-         "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500");
-    var qR=rest("rush_periods?select=id,screen_num,started_at,ended_at&shop_id=eq."+SHOP_ID+
-         "&started_at=lt."+b2.toISOString()+"&or=(ended_at.is.null,ended_at.gte."+a.toISOString()+")&order=started_at.asc&limit=300");
-    Promise.all([qS,qR])
+    API.dayReport(d)
       .then(function(res){
         if(dayKey!==d){return;}
-        rushPeriods=res[1]||[];
-        dayRows=(res[0]||[]).map(function(x){x.drinks=(x.session_drinks||[]).filter(function(d){return !d.removed_at;});return x;});
+        rushPeriods=res.rush_periods||[];
+        dayRows=(res.sessions||[]).map(function(x){x.drinks=(x.session_drinks||[]).filter(function(d){return !d.removed_at;});return x;});
         drawReport(dayRows);
       })
       .catch(function(e){ $("rows").innerHTML='<tr><td colspan="6" class="muted">مش قادر أجيب بيانات اليوم: '+e.message+'</td></tr>'; });
@@ -1041,7 +1145,7 @@
   window.acceptOt=function(id,accept){
     var el=document.getElementById("ovAmt");
     var amt=el?parseFloat(el.value)||0:null;
-    rpc("accept_overtime",{p_shop:SHOP_ID,p_session:id,p_accept:accept,p_amount:accept?amt:null})
+    API.overtime(id,accept,accept?amt:null)
       .then(function(){toast(accept?"الوقت الزيادة اتحسب":"الوقت الزيادة اتجاهل");load();})
       .catch(function(e){toast(e.message);});
   };
@@ -1056,15 +1160,21 @@
     }).join("")||'<tr><td colspan="3" class="muted">مفيش مشروبات — ضيف من تحت</td></tr>';
   }
   $("drinkRows").addEventListener("change",function(e){
+    if(READONLY){toast("التحكم من جهاز المحل بس");return;}
     var t=e.target, id=t.dataset.dn||t.dataset.dp;
     if(!id) return;
     var body=t.dataset.dn?{name:(t.value||"").trim()}:{price:parseFloat(t.value)||0};
-    rest("drinks?id=eq."+id,{method:"PATCH",body:body}).then(function(){toast("اتحفظ");load();}).catch(function(err){toast(err.message);});
+    var nm=t.dataset.dn?(t.value||"").trim():null;
+    var pr=t.dataset.dp?(parseFloat(t.value)||0):null;
+    var row=drinksCat.filter(function(x){return String(x.id)===String(id);})[0]||{};
+    API.saveDrink(parseInt(id,10), nm!==null?nm:row.name, pr!==null?pr:row.price)
+      .then(function(){toast("اتحفظ");load();}).catch(function(err){toast(err.message);});
   });
   $("btnAddDrink").onclick=function(){
+    if(READONLY){toast("التحكم من جهاز المحل بس");return;}
     var n=($("newDrinkName").value||"").trim(), pr=parseFloat($("newDrinkPrice").value)||0;
     if(!n){toast("اكتب اسم المشروب");return;}
-    rest("drinks",{method:"POST",body:{shop_id:SHOP_ID,name:n,price:pr}})
+    API.saveDrink(null,n,pr)
       .then(function(){$("newDrinkName").value="";$("newDrinkPrice").value="";toast("اتضاف");load();})
       .catch(function(err){toast(err.message);});
   };
@@ -1074,7 +1184,31 @@
   $("btnToday").onclick=function(){$("rPick").value=ymd(new Date());loadReport();};
 
   document.addEventListener("click",function once(){unlockAudio();document.removeEventListener("click",once);});
-  if(token){$("login2").classList.add("hide");load();setInterval(load,4000);}
+  // ---------- الإقلاع ----------
+  // بنسأل سيرفر المحل الأول: لو موجود يبقى هو المصدر، ولو لأ بنشتغل على السحابة
+  var loopTimer=null;
+  function startLoop(){
+    load();
+    if(loopTimer){clearInterval(loopTimer);}
+    loopTimer=setInterval(load,3000);
+  }
+  detectLocal().then(function(isLocal){
+    LOCAL=isLocal; READONLY=!LOCAL;
+    var badge=$("localbar");
+    if(badge){badge.style.display=LOCAL?"block":"none";}
+    if(LOCAL){$("cloudbar").style.display="none";}
+    if(!LOCAL){
+      var cb=$("cloudbar"); cb.style.display="block";
+      cb.textContent="دي نسخة السحابة للمعاينة · التحكم كله من جهاز المحل";
+    }
+    if(LOCAL){
+      return API.me().then(function(me){
+        if(me&&me.authenticated){$("login2").classList.add("hide");startLoop();checkDefaultPassword();}
+        else{$("login2").classList.remove("hide");}
+      });
+    }
+    if(token){$("login2").classList.add("hide");startLoop();}
+  });
 })();
 </script>
 </body>
