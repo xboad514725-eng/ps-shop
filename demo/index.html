@@ -549,8 +549,8 @@
     var total=sessionPrice(r,until);
     var rowsHtml=gs.map(function(g){
       var mins=Math.max(1,Math.ceil((g.to-g.from)/60000));
-      return '<div class="r" style="font-size:13px"><span>'+hhmmOf(new Date(g.from).toISOString())+' - '+hhmmOf(new Date(g.to).toISOString())+
-             '</span><span>'+mins+' د × '+money(g.rate/60)+' = '+money(mins*g.rate/60)+'</span></div>';
+      return '<div class="r" style="font-size:13px"><span dir="ltr">'+hhmmOf(new Date(g.from).toISOString())+' - '+hhmmOf(new Date(g.to).toISOString())+
+             '</span><span dir="ltr">'+mins+' × '+money(g.rate/60)+' = '+money(mins*g.rate/60)+'</span></div>';
     }).join("");
     $("paper").innerHTML='<h1>بلايستيشن فايف</h1>'+
       '<div class="inv">فاتورة رقم '+r.id+'</div><hr>'+
