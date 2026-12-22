@@ -405,7 +405,7 @@
       var mb='<button data-a="multi" data-to="'+(isMulti?30:MULTI_RATE)+'" class="'+(isMulti?"start":"")+'">'+(isMulti?"عادي":"ملتي")+'</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+stats+
-             '<div class="sub3">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
+             '<div class="sub3 rate">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
              '<div class="btns">'+ext+mb+'<button class="stop wide" data-a="stop">إيقاف</button></div>';
     }
     var multi=!!multiMode[s.num];
@@ -437,6 +437,8 @@
         var e=elapsed(a), p=sessionPrice(a,null), m=minsOf(e);
         el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+m+" دقيقة")
           :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+m+" دقيقة"));
+        var rr=currentRate(a), rl=el.querySelector(".rate");
+        if(rl){rl.innerHTML='سعر الدقيقة: '+money(rr/60)+(rr>30.5?' <b>(ملتي)</b>':'');}
       }
     });
     $("sActive").textContent=nActive;
