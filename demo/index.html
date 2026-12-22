@@ -34,20 +34,18 @@
   .brand{display:flex;flex-direction:column;gap:3px;min-width:0}
   .brand .sub{font-size:12px;color:var(--muted);letter-spacing:.02em}
   .iconbtn{background:var(--glass);border:1px solid var(--line);color:var(--text);
-    border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;white-space:nowrap;
-    backdrop-filter:blur(12px);transition:background .3s var(--ease),border-color .3s}
+    border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;white-space:nowrap;transition:background .3s var(--ease),border-color .3s}
   .iconbtn:active{transform:scale(.98)}
   .iconbtn.on{color:#CFFBDF;border-color:rgba(47,208,122,.7);background:rgba(47,208,122,.16)}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
-  .stat{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
-    border:1px solid var(--line);border-radius:14px;padding:14px;
-    backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -30px rgba(0,0,0,.95)}
+  .stat{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+    border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px -16px rgba(0,0,0,.9)}
   .stat .k{font-size:10.5px;color:var(--muted);margin-bottom:8px;letter-spacing:.09em}
   .stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--mono);letter-spacing:-.02em}
   .stat .v small{font-size:11px;font-weight:400;color:var(--muted);font-family:inherit}
   #pwarn2{background:linear-gradient(180deg,rgba(255,184,107,.2),rgba(255,184,107,.08));
     border:1px solid rgba(255,184,107,.6);color:#FFE8C6;border-radius:22px;padding:18px;font-size:13px;
-    margin-bottom:12px;backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+    margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
   #pwarn2 b{font-size:13.5px;color:#fff}
   #pwarn2 .prow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:stretch}
   #pwarn2 input{flex:1 1 150px;min-width:0;font:inherit;font-size:16px;padding:13px;border-radius:12px;
@@ -62,18 +60,17 @@
   #banner b{font-size:17px;font-family:var(--mono)}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,99,.65)}70%{box-shadow:0 0 0 16px rgba(255,77,99,0)}100%{box-shadow:0 0 0 0 rgba(255,77,99,0)}}
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;
-    background:rgba(0,10,32,.45);border:1px solid var(--line);border-radius:999px;padding:5px;
-    backdrop-filter:blur(20px)}
+    background:rgba(0,10,32,.55);border:1px solid var(--line);border-radius:999px;padding:5px;
+    }
   .tabs button{font:inherit;font-size:13.5px;font-weight:500;padding:9px 13px;border-radius:999px;
     border:1px solid transparent;background:transparent;color:var(--muted);transition:all .3s var(--ease)}
   .tabs button.sel{background:linear-gradient(180deg,#3E9BFF,#0070D1);border-color:rgba(255,255,255,.35);
     color:#fff;box-shadow:0 12px 28px -16px rgba(62,155,255,.95)}
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
   @media (min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
-  .tile{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  .tile{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
     border:1px solid var(--line);border-radius:22px;padding:18px;
-    display:flex;flex-direction:column;gap:8px;min-height:210px;position:relative;overflow:hidden;
-    backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 26px 50px -34px rgba(0,0,0,.95);
+    display:flex;flex-direction:column;gap:8px;min-height:210px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 22px -18px rgba(0,0,0,.9);
     transition:border-color .25s,background .25s,box-shadow .25s}
   .tile::before{content:"";position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(120% 70% at 50% -30%,rgba(62,155,255,.14),transparent 62%)}
@@ -101,8 +98,7 @@
   .tile.warn .sub2{color:#FFE7EA}
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto}
   .btns button{font:inherit;font-size:14px;font-weight:500;letter-spacing:-.01em;padding:13px 10px;border-radius:12px;cursor:pointer;
-    border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text);
-    backdrop-filter:blur(10px);transition:transform .35s var(--ease),background .3s,box-shadow .35s}
+    border:1px solid var(--line-2);background:rgba(255,255,255,.055);color:var(--text);transition:transform .35s var(--ease),background .3s,box-shadow .35s}
   .btns button:active{transform:scale(.97)}
   .tile.active .btns button{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.16)}
   .tile.warn .btns button{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.2)}
@@ -133,9 +129,14 @@
     color:#CFFBDF;background:rgba(47,208,122,.14);border:1px solid rgba(47,208,122,.5);
     border-radius:999px;padding:8px 12px;font-variant-numeric:tabular-nums}
   #report{display:none}
+  .daybar{display:flex;align-items:center;gap:9px;margin-bottom:12px;flex-wrap:wrap}
+  .daybar label{font-size:11.5px;color:#BFD6F5;letter-spacing:.16em;display:flex;align-items:center;gap:10px}
+  .daybar label::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,#3E9BFF,transparent)}
+  .daybar input[type=date]{flex:1 1 150px;min-width:0;font:inherit;font-size:15px;font-family:var(--mono);
+    padding:11px 13px;border-radius:12px;border:1px solid var(--line-2);background:rgba(0,20,50,.45);color:var(--text)}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
-  .card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
-    border:1px solid var(--line);border-radius:14px;padding:14px;backdrop-filter:blur(20px);
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+    border:1px solid var(--line);border-radius:14px;padding:14px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
   .card .k{font-size:10.5px;color:var(--muted);margin-bottom:8px;letter-spacing:.09em}
   .card .v{font-size:19px;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
@@ -145,20 +146,20 @@
   h2::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,#3E9BFF,transparent)}
   table{width:100%;border-collapse:collapse;font-size:13px;
     background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-    border:1px solid var(--line);border-radius:16px;overflow:hidden;backdrop-filter:blur(20px)}
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;}
   th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.09);text-align:right;white-space:nowrap}
   tr:last-child td{border-bottom:0}
   th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em}
   td{font-variant-numeric:tabular-nums}
   td a{color:#CFE6FF;text-decoration:none;font-weight:700}
   .ghost{font:inherit;font-size:14px;font-weight:500;letter-spacing:-.01em;padding:13px 22px;border-radius:12px;
-    border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text);width:100%;
-    backdrop-filter:blur(10px)}
+    border:1px solid var(--line-2);background:rgba(255,255,255,.055);color:var(--text);width:100%;
+    }
   #login{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:40;
     background:radial-gradient(90% 60% at 50% 0%, rgba(62,155,255,.18), transparent 65%),linear-gradient(180deg,#00205e,#00123a)}
   #login.on{display:flex}
   .loginbox{width:100%;max-width:330px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
-    border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 18px;backdrop-filter:blur(18px);
+    border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 18px;
     box-shadow:0 40px 80px -50px rgba(0,0,0,.9)}
   .loginbox h2{font-size:18px;color:var(--text);margin:0 0 4px;letter-spacing:0}
   .dots{display:flex;justify-content:center;gap:14px;margin:18px 0 6px;direction:ltr}
@@ -167,11 +168,11 @@
   #loginerr{min-height:18px;color:#FFB4BD;font-size:13px;margin-top:4px}
   .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;direction:ltr}
   .pad button{font:inherit;font-size:22px;padding:16px 0;border-radius:14px;
-    border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--text);backdrop-filter:blur(10px)}
+    border:1px solid var(--line);background:rgba(255,255,255,.12);color:var(--text);}
   .pad button:active{transform:scale(.97)}
   .pad .ok{background:linear-gradient(180deg,#3E9BFF,#0070D1);border-color:rgba(255,255,255,.4);color:#fff;font-size:17px;font-weight:700}
   .pad .del{font-size:17px;color:var(--muted)}
-  #modal{position:fixed;inset:0;background:rgba(0,20,50,.7);backdrop-filter:blur(6px);display:none;
+  #modal{position:fixed;inset:0;background:rgba(0,20,50,.7);display:none;
     align-items:flex-end;justify-content:center;z-index:50}
   #modal.on{display:flex}
   .sheet{background:linear-gradient(180deg,#002a6e,#001843);border-radius:22px 22px 0 0;width:100%;max-width:520px;
@@ -191,9 +192,9 @@
   .act button{font:inherit;font-size:15px;font-weight:600;padding:14px;border-radius:12px;border:1px solid var(--line);
     background:rgba(255,255,255,.1);color:var(--text)}
   .go{background:linear-gradient(180deg,#3E9BFF,#0070D1);border-color:rgba(255,255,255,.4);color:#fff}
-  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,28,77,.96);
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,28,77,.98);
     border:1px solid var(--line-2);color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:60;
-    font-size:14px;max-width:90%;backdrop-filter:blur(14px);box-shadow:0 24px 50px -30px #000}
+    font-size:14px;max-width:90%;box-shadow:0 24px 50px -30px #000}
   #offline{display:none;background:rgba(255,77,99,.18);border:1px solid rgba(255,77,99,.7);color:#FFDDE1;
     padding:9px 11px;border-radius:12px;font-size:12px;margin-bottom:10px}
   footer{text-align:center;color:var(--muted);font-size:11px;margin-top:20px;letter-spacing:.02em}
@@ -201,8 +202,8 @@
     padding:5px 12px;border-radius:999px;letter-spacing:.12em;text-transform:uppercase;
     vertical-align:middle;margin-inline-start:6px;font-family:var(--mono)}
   .cloudbar{background:rgba(62,155,255,.16);border:1px solid rgba(62,155,255,.55);color:#DCEBFF;border-radius:14px;
-    padding:10px 13px;font-size:12px;margin-bottom:12px;line-height:1.55;backdrop-filter:blur(12px)}
-  #receiptOverlay{position:fixed;inset:0;background:rgba(0,18,45,.8);backdrop-filter:blur(8px);display:none;
+    padding:10px 13px;font-size:12px;margin-bottom:12px;line-height:1.55;}
+  #receiptOverlay{position:fixed;inset:0;background:rgba(0,18,45,.8);display:none;
     align-items:flex-start;justify-content:center;padding:18px;z-index:70;overflow:auto}
   #receiptOverlay.on{display:flex}
   .paper{background:#fff;color:#000;width:302px;border-radius:14px;padding:14px;font-family:Tahoma,Arial,sans-serif;
@@ -219,7 +220,7 @@
     background:radial-gradient(90% 60% at 50% 0%, rgba(62,155,255,.18), transparent 65%),linear-gradient(180deg,#00205e,#00123a)}
   #login2.hide{display:none}
   #login2 .box{width:100%;max-width:330px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
-    border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 18px;backdrop-filter:blur(18px)}
+    border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 18px;}
   #login2 input{width:100%;font:inherit;font-size:16px;padding:13px;border-radius:12px;margin-bottom:10px;
     border:1px solid var(--line);background:rgba(0,20,50,.45);color:var(--text)}
   #login2 button{width:100%;font:inherit;font-size:16px;font-weight:600;padding:14px;border-radius:12px;
@@ -272,11 +273,18 @@
 <div class="grid" id="grid"></div>
 
 <div id="report">
+  <div class="daybar">
+    <label for="rPick">يوم التقرير</label>
+    <input type="date" id="rPick">
+    <button id="btnToday" class="ghost" style="width:auto;padding:11px 16px">النهاردة</button>
+  </div>
   <div class="cards">
     <div class="card"><div class="k">إيراد اليوم</div><div class="v"><span id="rRev">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s" id="rDate">—</div></div>
     <div class="card"><div class="k">عدد الجلسات</div><div class="v" id="rCount">0</div><div class="s" id="rAvg">متوسط المدة —</div></div>
   </div>
-  <button class="ghost" id="btnCsv">تنزيل الجلسات CSV</button>
+  <button class="ghost" id="btnCsv">تنزيل CSV لليوم المختار</button>
+  <h2>حسب الجهاز</h2>
+  <table><thead><tr><th>جهاز</th><th>جلسات</th><th>دقايق</th><th>الإيراد</th></tr></thead><tbody id="devRows"></tbody></table>
   <h2>كل الجلسات المخلصة</h2>
   <table><thead><tr><th>جهاز</th><th>من</th><th>إلى</th><th>دقايق</th><th>السعر</th><th>فاتورة</th></tr></thead><tbody id="rows"></tbody></table>
 </div>
@@ -433,21 +441,20 @@
   $("btnOut").onclick=function(){localStorage.removeItem("ps_token");token="";location.reload();};
 
   // ---------- data ----------
+  var lastSnap="";
   function load(){
-    var dayStart=new Date();dayStart.setHours(0,0,0,0);
-    Promise.all([
-      rest("screens?select=num,name,tier,price_per_hour&shop_id=eq."+SHOP_ID+"&order=num.asc"),
-      rest("sessions?select=id,screen_num,kind,start_ts,end_ts,rate_per_hour,label,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+"&status=eq.active"),
-      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=200"),
-      rest("sessions?select=id,price,start_ts&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&start_ts=gte."+dayStart.toISOString())
-    ]).then(function(res){
-      screens=res[0]||[]; active=res[1]||[];
-      closedAll=res[2]||[];
+    rpc("shop_snapshot",{p_shop:SHOP_ID}).then(function(snap){
+      if(!snap){return;}
+      var sig=JSON.stringify(snap);
+      screens=snap.screens||[]; active=snap.active||[]; closedAll=snap.closed||[];
       lastBy={}; closedAll.forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
-      closedToday=(res[3]||[]).reduce(function(a,x){return a+(Number(x.price)||0);},0);
-      todayCount=(res[3]||[]).length;
+      var t=snap.today||{};
+      closedToday=Number(t.sum)||0; todayCount=Number(t.n)||0;
       $("cloudbar").style.display="none";
+      if(sig===lastSnap){return;}
+      lastSnap=sig;
       render();
+      if($("report").style.display==="block"){loadReport();}
     }).catch(function(e){
       if(String(e.message).indexOf("401")>=0||String(e.message).indexOf("JWT")>=0){localStorage.removeItem("ps_token");location.reload();return;}
       $("cloudbar").style.display="block";
@@ -620,7 +627,7 @@
 
   // ---------- receipt ----------
   function showReceipt(id){
-    var r=null; closedAll.forEach(function(x){if(x.id===id){r=x;}});
+    var r=null; closedAll.concat(dayRows||[]).forEach(function(x){if(x.id===id&&!r){r=x;}});
     if(!r){toast("مش لاقي الفاتورة");return;}
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"}[r.kind]||r.kind;
     var until=r.closed_ts?new Date(r.closed_ts).getTime():null;
@@ -654,26 +661,41 @@
   function hhmmOf(iso){var d=new Date(iso);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
   function hhmmssOf(iso){var d=new Date(iso);return hhmmOf(iso)+":"+String(d.getSeconds()).padStart(2,"0");}
   function dtOf(iso){if(!iso){return "—";}var d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+hhmmOf(iso);}
-  function loadReport(){
-    var dayStart=new Date();dayStart.setHours(0,0,0,0);
-    var today=closedAll.filter(function(x){return new Date(x.start_ts).getTime()>=dayStart.getTime();});
-    var rev=today.reduce(function(a,x){return a+(Number(x.price)||0);},0);
-    var mins=today.reduce(function(a,x){return a+(Number(x.minutes)||0);},0);
+  var dayRows=[], dayKey="";
+  function ymd(d){var p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+  function drawReport(list){
+    var rev=list.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+    var mins=list.reduce(function(a,x){return a+(Number(x.minutes)||0);},0);
     $("rRev").textContent=money(rev);
-    $("rCount").textContent=today.length;
-    $("rAvg").textContent=today.length?("متوسط المدة "+Math.round(mins/today.length)+" دقيقة"):"مفيش جلسات النهاردة";
-    $("rDate").textContent=new Date().toLocaleDateString("ar-EG");
-    $("rows").innerHTML=closedAll.map(function(x){
+    $("rCount").textContent=list.length;
+    $("rAvg").textContent=list.length?("متوسط المدة "+Math.round(mins/list.length)+" دقيقة"):"مفيش جلسات في اليوم ده";
+    var by={};
+    list.forEach(function(x){var k=x.screen_num;by[k]=by[k]||{n:0,m:0,p:0};by[k].n++;by[k].m+=Number(x.minutes)||0;by[k].p+=Number(x.price)||0;});
+    var keys=Object.keys(by).sort(function(a,b){return Number(a)-Number(b);});
+    $("devRows").innerHTML=keys.map(function(k){
+      return "<tr><td>جهاز "+k+"</td><td>"+by[k].n+"</td><td>"+by[k].m+"</td><td>"+money(by[k].p)+"</td></tr>";
+    }).join("")||'<tr><td colspan="4" class="muted">مفيش جلسات</td></tr>';
+    $("rows").innerHTML=list.map(function(x){
       return "<tr><td>جهاز "+x.screen_num+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
              "<td>"+(x.minutes||0)+"</td><td>"+money(x.price)+"</td>"+
              '<td><a href="#" data-receipt="'+x.id+'" style="display:inline-block;padding:7px 10px;border-radius:9px;background:#2ecc71;color:#05230f;font-weight:700;text-decoration:none">فاتورة #'+x.id+"</a></td></tr>";
-    }).join("")||'<tr><td colspan="6" class="muted">مفيش جلسات خلصت لسه</td></tr>';
+    }).join("")||'<tr><td colspan="6" class="muted">مفيش جلسات في اليوم ده</td></tr>';
+  }
+  function loadReport(){
+    var d=$("rPick").value||ymd(new Date());
+    dayKey=d;
+    $("rDate").textContent=d;
+    var a=new Date(d+"T00:00:00"), b2=new Date(a.getTime()+86400000);
+    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+
+         "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500")
+      .then(function(list){ if(dayKey!==d){return;} dayRows=list||[]; drawReport(dayRows); })
+      .catch(function(e){ $("rows").innerHTML='<tr><td colspan="6" class="muted">مش قادر أجيب بيانات اليوم: '+e.message+'</td></tr>'; });
   }
   function csv(){
     var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","سعر الدقيقة","الإجمالي"];
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"};
     var lines=[head.join(",")];
-    closedAll.slice().reverse().forEach(function(x){
+    (dayRows.length?dayRows:[]).slice().reverse().forEach(function(x){
       var rate=(Number(x.price)||0)/(Number(x.minutes)||1);
       lines.push([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
                   x.minutes||0,money(rate),money(x.price)].join(","));
@@ -681,7 +703,7 @@
     var blob=new Blob([String.fromCharCode(65279)+lines.join(String.fromCharCode(10))],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="sessions-"+new Date().toISOString().slice(0,10)+".csv";
+    a.download="sessions-"+(dayKey||ymd(new Date()))+".csv";
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     toast("اتنزّل CSV");
   }
@@ -694,9 +716,12 @@
   $("tabS").onclick=function(){showTab(false);};
   $("tabR").onclick=function(){showTab(true);};
   $("btnCsv").onclick=csv;
+  $("rPick").value=ymd(new Date());
+  $("rPick").onchange=function(){loadReport();};
+  $("btnToday").onclick=function(){$("rPick").value=ymd(new Date());loadReport();};
 
   document.addEventListener("click",function once(){unlockAudio();document.removeEventListener("click",once);});
-  if(token){$("login2").classList.add("hide");load();setInterval(load,3000);}
+  if(token){$("login2").classList.add("hide");load();setInterval(load,4000);}
 })();
 </script>
 </body>
