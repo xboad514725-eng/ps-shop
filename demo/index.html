@@ -402,7 +402,7 @@
       var isMulti=rate>30.5;
       var st=(a.kind==="open")?"مفتوح":("شغال · "+(a.label||""));
       var ext=(a.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
-      var mb='<button data-a="multi" data-to="'+(isMulti?30:MULTI_RATE)+'" class="'+(isMulti?"start":"")+'">'+(isMulti?"عادي":"ملتي")+'</button>';
+      var mb='<button class="mbtn '+(isMulti?"start":"")+'" data-a="multi">'+(isMulti?"عادي":"ملتي")+'</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+stats+
              '<div class="sub3 rate">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
@@ -438,6 +438,8 @@
         el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+m+" دقيقة")
           :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+m+" دقيقة"));
         var rr=currentRate(a), rl=el.querySelector(".rate");
+        var mbtn=el.querySelector(".mbtn");
+        if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"عادي":"ملتي";mbtn.className="mbtn"+(mm?" start":"");}
         if(rl){rl.innerHTML='سعر الدقيقة: '+money(rr/60)+(rr>30.5?' <b>(ملتي)</b>':'');}
       }
     });
@@ -498,7 +500,7 @@
     if(a==="multi"){
       var cur=active.filter(function(x){return x.screen_num===n;})[0];
       if(cur){
-        var to=parseFloat(b.dataset.to||MULTI_RATE);
+        var to=(currentRate(cur)>30.5)?30:MULTI_RATE;
         rpc("set_rate",{p_shop:SHOP_ID,p_screen:n,p_rate:to}).then(function(){toast(to>30?"ملتي شغال — 40 جنيه/ساعة من دلوقتي":"رجع للعادي — 30 جنيه/ساعة من دلوقتي");load();}).catch(function(e){toast(e.message);});
       } else {
         multiMode[n]=!multiMode[n];
