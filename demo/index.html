@@ -251,7 +251,18 @@
     border:1px solid var(--line);background:rgba(0,20,50,.45);color:var(--text)}
   #login2 button{width:100%;font:inherit;font-size:16px;font-weight:600;padding:14px;border-radius:12px;
     border:1px solid rgba(255,255,255,.4);background:linear-gradient(180deg,#3E9BFF,#0070D1);color:#fff}
-  @media print{ body>*:not(#receiptOverlay){display:none!important} #receiptOverlay{position:static;background:#fff;padding:0;display:block} .paper{width:auto;box-shadow:none} .paper .no-print{display:none} }
+  @media print{
+    html,body{background:#fff!important;margin:0;padding:0}
+    body>*:not(#receiptOverlay){display:none!important}
+    #receiptOverlay{position:static;display:block!important;background:#fff!important;padding:0!important;
+      backdrop-filter:none!important;inset:auto}
+    .paper{width:auto!important;max-width:100%;box-shadow:none!important;border-radius:0!important;
+      padding:2mm 2mm!important;color:#000!important;background:#fff!important}
+    .paper .no-print{display:none!important}
+    .paper h1{font-size:16pt}
+    .paper .r{font-size:10pt}
+    .paper .tot{font-size:13pt}
+  }
 </style>
 </head>
 <body>
@@ -321,6 +332,13 @@
 <div id="drinksView">
   <div class="daybar"><label>قايمة المشروبات</label></div>
   <table><thead><tr><th>الاسم</th><th>السعر</th><th></th></tr></thead><tbody id="drinkRows"></tbody></table>
+  <div class="daybar"><label>مقاس ورق الطباعة</label>
+    <select id="paperSel" class="din p" style="flex:0 1 150px">
+      <option value="80">80mm (حراري)</option>
+      <option value="58">58mm (حراري)</option>
+      <option value="a4">A4</option>
+    </select>
+  </div>
   <div class="daybar" style="margin-top:12px">
     <input id="newDrinkName" placeholder="اسم مشروب جديد" class="din">
     <input id="newDrinkPrice" type="number" inputmode="decimal" placeholder="السعر" class="din p">
@@ -371,6 +389,18 @@
   function ts(s){return s?new Date(s).getTime():null;}
   function priceOf(sec,rate){return Math.round(Math.max(sec,0)*rate/3600);}
   var MULTI_RATE=40;
+  var PAPER_KEY="psPaper";
+  function paperSize(){return localStorage.getItem(PAPER_KEY)||"80";}
+  function applyPaper(){
+    var v=paperSize(), css;
+    if(v==="a4") css="@page{size:A4;margin:10mm}";
+    else if(v==="58") css="@page{size:58mm auto;margin:0}";
+    else css="@page{size:80mm auto;margin:0}";
+    var el=document.getElementById("pageSize");
+    if(!el){el=document.createElement("style");el.id="pageSize";document.head.appendChild(el);}
+    el.textContent=css;
+    var sel=document.getElementById("paperSel"); if(sel) sel.value=v;
+  }
   var MIN_REV=5;
   function counted(x){return (Number(x.price)||0)>=MIN_REV;}
   function dList(x){return (x&&x.drinks)||[];}
@@ -629,7 +659,11 @@
     var n=parseInt(b.closest(".tile").id.replace("tile",""),10), a=b.dataset.a, m=b.dataset.m;
     if(a==="stop"){
       if(!confirm("تقفل الجهاز "+n+" دلوقتي؟")){return;}
-      rpc("stop_session",{p_shop:SHOP_ID,p_screen:n}).then(function(){toast("اتقفل");load();}).catch(function(err){toast(err.message);});
+      rpc("stop_session",{p_shop:SHOP_ID,p_screen:n}).then(function(id){
+        toast("اتقفل — الفاتورة بتطلع");
+        load();
+        if(id){setTimeout(function(){showReceipt(id);setTimeout(function(){window.print();},300);},900);}
+      }).catch(function(err){toast(err.message);});
       return;
     }
     if(a==="ext"){
@@ -739,7 +773,7 @@
       '<div class="r tot"><span>الإجمالي</span><span>'+money(total)+' جنيه</span></div>'+
       '<div style="font-size:11px;color:#666;text-align:center">التقريب لأقرب جنيه</div><hr>'+
       '<div class="foot">شكرًا لزيارتكم</div>'+
-      '<div class="no-print"><button onclick="window.print()">إعادة طباعة</button>'+
+      '<div class="no-print"><button class="pr" onclick="window.print()">طباعة الفاتورة</button>'+
       '<button onclick="document.getElementById(\'receiptOverlay\').classList.remove(\'on\')">إغلاق</button></div>';
     $("receiptOverlay").classList.add("on");
   }
@@ -814,6 +848,9 @@
     if(which==="r"){loadReport();}
     if(which==="d"){loadDrinks();}
   }
+  applyPaper();
+  var ps=$("paperSel");
+  if(ps){ps.onchange=function(){localStorage.setItem(PAPER_KEY,ps.value);applyPaper();toast("مقاس الطباعة اتغير");};}
   $("tabS").onclick=function(){showTab("s");};
   $("tabR").onclick=function(){showTab("r");};
   $("tabD").onclick=function(){showTab("d");};
