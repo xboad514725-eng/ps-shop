@@ -427,6 +427,20 @@
   }
   var MIN_REV=5;
   function counted(x){return (Number(x.price)||0)>=MIN_REV;}
+  function rushInfo(num){
+    var rows=(rushPeriods||[]).filter(function(r){return Number(r.screen_num)===Number(num);});
+    if(!rows.length) return {on:false, total:0, since:null};
+    var open=rows.filter(function(r){return !r.ended_at;})[0];
+    if(open) return {on:true, since:new Date(open.started_at), total:0};
+    var last=rows[0];
+    return {on:false, total:last.ended_at?Math.max(0,(new Date(last.ended_at)-new Date(last.started_at))/1000):0, since:null};
+  }
+  function rushLabel(num){
+    var i=rushInfo(num);
+    if(i.on){var sec=(Date.now()-i.since.getTime())/1000;return "● زحمة من "+hhmm(i.since)+" · "+fmt(sec);}
+    if(i.total>0) return "وضع الزحمة · آخر مرة "+Math.max(1,Math.round(i.total/60))+" د";
+    return "وضع الزحمة";
+  }
   function dList(x){return (x&&x.drinks)||[];}
   function dTotal(x){return dList(x).reduce(function(a,d){return a+(Number(d.price)||0)*(Number(d.qty)||1);},0);}
   function grand(x,until){return sessionPrice(x,until)+dTotal(x);}
@@ -617,7 +631,7 @@
              '<button data-a="start" data-m="open">أوبن</button>'+
              '<button data-a="range">من / إلى</button>'+
              '<button class="wide '+(multi?"multiOn":"")+'" data-a="multi">'+(multi?"● ملتي شغال":"ملتي (40/ساعة)")+'</button>'+
-             '<button class="wide '+(s.rush_mode?"rushOn":"")+'" data-a="rush">'+(s.rush_mode?"● زحمة — مش هتقفل":"وضع الزحمة")+'</button>'+
+             '<button class="wide rbtn '+(s.rush_mode?"rushOn":"")+'" data-a="rush">'+rushLabel(s.num)+'</button>'+
            '</div>';
   }
   function elapsed(a){return Math.max((Date.now()-ts(a.start_ts))/1000,0);}
@@ -642,6 +656,7 @@
         var tp=el.querySelector(".tPlay"); if(tp){tp.textContent=money(p)+" ج";
           var td=el.querySelector(".tDrinks"); if(td) td.textContent=money(dTotal(a))+" ج";
           var tt=el.querySelector(".tTotal"); if(tt) tt.textContent=money(p+dTotal(a))+" ج";}
+        var rb2=el.querySelector(".rbtn"); if(rb2) rb2.textContent=rushLabel(s.num);
         var ovEl=el.querySelector(".ovt");
         if(ovEl&&a.end_ts){var osec=Math.max(0,(Date.now()-new Date(a.end_ts).getTime())/1000);ovEl.textContent=fmt(osec);}
         var rr=currentRate(a), rl=el.querySelector(".rate");
@@ -924,15 +939,6 @@
     rpc("accept_overtime",{p_shop:SHOP_ID,p_session:id,p_accept:accept,p_amount:accept?amt:null})
       .then(function(){toast(accept?"الوقت الزيادة اتحسب":"الوقت الزيادة اتجاهل");load();})
       .catch(function(e){toast(e.message);});
-  };
-  $("btnRush").onclick=function(){
-    var to=!rushMode;
-    rpc("set_rush",{p_shop:SHOP_ID,p_on:to}).then(function(v){
-      rushMode=!!v; var rb=$("btnRush"); rb.className="iconbtn"+(rushMode?" on":""); rb.textContent=rushMode?"وضع الزحمة شغال":"وضع الزحمة";
-      $("rushbar").className="rushbar"+(rushMode?" on":"");
-      toast(rushMode?"وضع الزحمة اتفتح — الشاشات مش هتقفل لوحدها":"وضع الزحمة اتقفل — الشاشات هتقفل بعد انتهاء الوقت");
-      load();
-    }).catch(function(e){toast(e.message);});
   };
   $("tabS").onclick=function(){showTab("s");};
   $("tabR").onclick=function(){showTab("r");};
