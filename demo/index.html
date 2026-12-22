@@ -564,12 +564,14 @@
   $("btnOut").onclick=function(){localStorage.removeItem("ps_token");token="";location.reload();};
 
   // ---------- data ----------
-  var lastSnap="";
+  var lastSnap="", mutStamp=0;
   function load(){
+    var stamp=mutStamp;
     rpc("close_due_sessions",{p_shop:SHOP_ID}).catch(function(){}).then(function(){
       return rpc("shop_snapshot",{p_shop:SHOP_ID});
     }).then(function(snap){
       if(!snap){return;}
+      if(stamp!==mutStamp){load();return;}
       var sig=JSON.stringify(snap);
       screens=snap.screens||[]; active=snap.active||[]; closedAll=snap.closed||[]; drinksCat=snap.drinks||[];
       lastBy={}; closedAll.forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
@@ -609,8 +611,8 @@
       var isMulti=rate>30.5;
       var over=!!(a.end_ts && Date.now()>new Date(a.end_ts).getTime());
       var st=over?"انتهى الوقت":((a.kind==="open")?"مفتوح":("شغال · "+(a.label||"")));
-      var ext=(a.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
-      var mb='<button class="mbtn '+(isMulti?"multiOn":"")+'" data-a="multi">'+(isMulti?"● ملتي شغال":"ملتي")+'</button>';
+      var ext=(a.kind==="open")?"":'<button class="wide" data-a="ext" data-m="60">زود ساعة</button>';
+      var mb='<button class="mbtn wide '+(isMulti?"multiOn":"")+'" data-a="multi">'+(isMulti?"● ملتي شغال":"ملتي")+'</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+
              (over?('<div class="overrow">وقت زيادة: <b class="ovt">00:00</b>'+(rushMode?' <span class="chipR">زحمة — الشاشة مش هتقفل</span>':'')+'</div>'):"")+stats+
@@ -629,7 +631,9 @@
                '<div class="trow"><span>المشروبات</span><span class="tDrinks">'+money(dTotal(a))+' ج</span></div>'+
                '<div class="trow tot"><span>الإجمالي</span><span class="tTotal">'+money(grand(a,null))+' ج</span></div>'+
              '</div>'+
-             '<div class="btns">'+ext+mb+'<button data-a="cleardrinks">مسح المشروبات</button>'+
+             '<div class="btns">'+ext+mb+
+               '<button class="wide rbtn '+(s.rush_mode?"rushOn":"")+'" data-a="rush">'+rushLabel(s.num)+'</button>'+
+               '<button class="wide" data-a="cleardrinks">مسح المشروبات</button>'+
                '<button class="stop wide" data-a="stop">إيقاف وطباعة فاتورة</button></div>';
     }
     var multi=!!multiMode[s.num];
@@ -645,6 +649,7 @@
            '</div>';
   }
   function setRushLocal(n,on){
+    mutStamp++;
     var nowIso=new Date().toISOString();
     screens.forEach(function(s){if(Number(s.num)===Number(n)){s.rush_mode=!!on;}});
     if(on){
@@ -687,7 +692,7 @@
         if(ovEl&&a.end_ts){var osec=Math.max(0,(Date.now()-new Date(a.end_ts).getTime())/1000);ovEl.textContent=fmt(osec);}
         var rr=currentRate(a), rl=el.querySelector(".rate");
         var mbtn=el.querySelector(".mbtn");
-        if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"● ملتي شغال":"ملتي";mbtn.className="mbtn"+(mm?" multiOn":"");}
+        if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"● ملتي شغال":"ملتي";mbtn.className="mbtn wide"+(mm?" multiOn":"");}
         el.classList.toggle("multi",rr>30.5);
         if(rl){rl.innerHTML='سعر الدقيقة: '+money(rr/60)+(rr>30.5?' <b>(ملتي)</b>':'');}
       }
