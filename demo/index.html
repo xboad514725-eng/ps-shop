@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<title>بلايستيشن فايف — نسخة تجريبية</title>
+<title>بلايستيشن فايف</title>
 <style>
   :root{
     --bg:#0b1220; --panel:#151f33; --panel2:#1b2740; --line:#2a3855;
@@ -131,16 +131,14 @@
     padding:8px 10px;border-radius:10px;font-size:12px;margin-bottom:10px}
   footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
 
-  /* ===== خاص بالديمو ===== */
-  .badge{display:inline-block;background:#ffb020;color:#241a00;font-size:11px;font-weight:800;
+  .badge{display:inline-block;background:#2f6bff;color:#fff;font-size:11px;font-weight:800;
     padding:2px 8px;border-radius:20px;vertical-align:middle;margin-inline-start:6px}
-  .demobar{background:#3a2f10;border:1px solid #ffb020;color:#ffe6a8;border-radius:12px;
+  .cloudbar{background:#0f2a44;border:1px solid #2f6bff;color:#cfe0ff;border-radius:12px;
     padding:9px 12px;font-size:12px;margin-bottom:10px;line-height:1.5}
   #receiptOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
     align-items:flex-start;justify-content:center;padding:18px;z-index:70;overflow:auto}
   #receiptOverlay.on{display:flex}
-  .paper{background:#fff;color:#000;width:302px;border-radius:6px;padding:12px;
-    font-family:Tahoma,Arial,sans-serif}
+  .paper{background:#fff;color:#000;width:302px;border-radius:6px;padding:12px;font-family:Tahoma,Arial,sans-serif}
   .paper h1{font-size:23px;text-align:center;margin:0 0 2px;color:#000}
   .paper .inv{text-align:center;font-size:13px;margin-bottom:6px}
   .paper hr{border:0;border-top:1px dashed #000;margin:7px 0}
@@ -148,199 +146,221 @@
   .paper .tot{font-size:19px;font-weight:700}
   .paper .foot{text-align:center;font-size:12px;margin-top:8px}
   .paper .no-print{display:flex;gap:8px;margin-top:14px}
-  .paper button{flex:1;font:inherit;padding:11px;border:1px solid #333;background:#f2f2f2;
-    border-radius:8px;color:#000}
-  @media print{
-    body{background:#fff}
-    body > *:not(#receiptOverlay){display:none !important}
-    #receiptOverlay{position:static;background:#fff;padding:0;display:block}
-    .paper{width:auto;box-shadow:none}
-    .paper .no-print{display:none}
-  }
-
-  /* ===== بوابة دخول الديمو (مش أمان حقيقي) ===== */
-  #login3{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
-    padding:20px;z-index:90}
-  #login3.hide{display:none}
-  #login3 .box{width:100%;max-width:330px}
-  #login3 h2{text-align:center;margin:0 0 4px;font-size:19px}
-  #login3 .note{text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6}
-  #login3 input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:11px;margin-bottom:10px;
+  .paper button{flex:1;font:inherit;padding:11px;border:1px solid #333;background:#f2f2f2;border-radius:8px;color:#000}
+  #login2{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:80}
+  #login2.hide{display:none}
+  #login2 .box{width:100%;max-width:330px}
+  #login2 input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:11px;margin-bottom:10px;
     border:1px solid var(--line);background:#0f1830;color:var(--text)}
-  #login3 button{width:100%;font:inherit;font-size:16px;padding:13px;border-radius:11px;
-    border:1px solid #5b8cff;background:var(--on);color:#fff}
-  #login3 .demo-creds{margin-top:12px;font-size:12px;color:#ffe6a8;background:#3a2f10;border:1px solid #ffb020;
-    border-radius:10px;padding:8px 10px;text-align:center;line-height:1.7}
-  #loginerr2{color:var(--danger);font-size:13px;min-height:18px;margin-top:6px;text-align:center}
+  #login2 button{width:100%;font:inherit;font-size:16px;padding:13px;border-radius:11px;border:1px solid #5b8cff;
+    background:var(--on);color:#fff}
+  #loginerr{color:var(--danger);font-size:13px;min-height:18px;margin-top:6px}
+  @media print{ body>*:not(#receiptOverlay){display:none!important} #receiptOverlay{position:static;background:#fff;padding:0;display:block} .paper{width:auto} .paper .no-print{display:none} }
 </style>
 </head>
 <body>
-<div id="login3"><div class="box">
-  <h2>بلايستيشن فايف <span class="badge">نسخة تجريبية</span></h2>
-  <div class="note">صفحة تجريبية — ده دخول ديمو بس (admin / admin). الباسورد مكتوب في كود الصفحة، فمش حماية حقيقية.</div>
-  <input id="lu" type="text" placeholder="اسم المستخدم" autocomplete="username">
-  <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password">
-  <button id="btnLogin2">دخول</button>
-  <div id="loginerr2"></div>
-  <div class="demo-creds">بيانات الديمو: <b>admin</b> / <b>admin</b><br>أي حد يفتح كود الصفحة يشوفها — عشان كده دي تجربة مش أمان.</div>
+<div id="login2"><div class="box">
+  <h1 style="text-align:center;margin-bottom:4px">بلايستيشن فايف</h1>
+  <div class="muted" style="text-align:center;font-size:13px;margin-bottom:16px">دخول صاحب المحل</div>
+  <input id="email" type="text" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none">
+  <input id="pass" type="password" placeholder="الباسورد" autocomplete="current-password">
+  <button id="btnLogin">دخول</button>
+  <div id="loginerr"></div>
 </div></div>
+
 <header class="top">
   <div class="brand">
-    <h1>بلايستيشن فايف <span class="badge">نسخة تجريبية</span></h1>
-    <div class="sub">7 أجهزة PS5 · 30 جنيه / ساعة</div>
+    <h1 id="shopname">بلايستيشن فايف <span class="badge">سحابة</span></h1>
+    <div class="sub" id="mode">7 أجهزة · 30 جنيه / ساعة</div>
   </div>
   <div class="row" style="display:flex;gap:6px">
     <button class="iconbtn" id="btnNotify">تنبيهات</button>
-    <button class="iconbtn" id="btnReset">إعادة ضبط</button>
-    <button class="iconbtn" id="btnLogout2">خروج</button>
+    <button class="iconbtn" id="btnOut">خروج</button>
   </div>
 </header>
 
-<div class="demobar">
-  <b>دي نسخة تجريبية على الويب (demo).</b> كل حاجة بتحصل جوّه المتصفح بس —
-  مفيش سيرفر، ومفيش فيشات، ومفيش أي جهاز حقيقي بيتحكم فيه.
+<div class="cloudbar" id="cloudbar">
+  الحالة والجلسات على Supabase · أوامر التشغيل بتتنفذ على الرانر المحلي اللي على شبكة المحل.
 </div>
-
+<div id="pwarn2" style="display:none;background:#3a2f10;border:1px solid #ffb020;color:#ffe6a8;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px">
+  <b>إنت لسه على الباسورد الافتراضي (admin).</b> غيّره دلوقتي:
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <input id="newpw" type="password" placeholder="الباسورد الجديد" style="flex:1;font:inherit;padding:10px;border-radius:10px;border:1px solid #ffb020;background:#0f1830;color:#fff">
+    <button id="btnChangePw" style="font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #ffb020;background:#ffb020;color:#241a00;font-weight:700">تغيير</button>
+  </div>
+  <div id="pwerr" style="color:#ff9aa5;font-size:12px;margin-top:6px"></div>
+</div>
 <div id="banner"></div>
-
 <div class="stats">
-  <div class="stat"><div class="k">إيراد التجربة</div><div class="v"><span id="sTotal">0</span> <small>جنيه</small></div></div>
-  <div class="stat"><div class="k">جلسات</div><div class="v" id="sCount">0</div></div>
+  <div class="stat"><div class="k">إيراد النهاردة</div><div class="v"><span id="sTotal">0</span> <small>جنيه</small></div></div>
+  <div class="stat"><div class="k">جلسات النهاردة</div><div class="v" id="sCount">0</div></div>
   <div class="stat"><div class="k">شغال دلوقتي</div><div class="v" id="sActive">0</div></div>
 </div>
-
 <div class="grid" id="grid"></div>
-
-<div class="cards" style="margin-top:14px">
-  <div class="card"><div class="k">آخر جلسة خلصت</div><div class="v" id="rLast">—</div><div class="s" id="rLastSub">لسه مفيش</div></div>
-  <div class="card"><div class="k">إجمالي التجربة</div><div class="v"><span id="rAll">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s">محسوب بالدقيقة المبدوءة</div></div>
-</div>
-
-<footer>نسخة تجريبية ثابتة · نفس الواجهة اللي بتشتغل على سيرفر المحل</footer>
+<footer>العدّاد على السيرفر المحلي · الصفحة بتعرض وتبعت أوامر</footer>
 <div id="toast" role="status"></div>
 
-<div id="modal">
-  <div class="sheet">
-    <h3 id="mTitle">وقت مخصوص</h3>
-    <div class="hint">اكتب من كام لـ كام، والعدّاد هيقف على وقت النهاية.</div>
-    <div class="chips" id="chips">
-      <button data-from="8" data-to="9">من ٨ لـ ٩</button>
-      <button data-from="10" data-to="12">من ١٠ لـ ١٢</button>
-      <button data-from="9" data-to="12">من ٩ لـ ١٢</button>
-    </div>
-    <div class="times">
-      <div><label>من</label><input id="mFrom" type="time" step="60"></div>
-      <div><label>إلى</label><input id="mTo" type="time" step="60"></div>
-    </div>
-    <div class="act">
-      <button class="go" id="mGo">ابدأ</button>
-      <button id="mCancel">إلغاء</button>
-    </div>
+<div id="modal"><div class="sheet">
+  <h3 id="mTitle">وقت مخصوص</h3>
+  <div class="hint">اكتب من كام لـ كام، والعدّاد هيقف على وقت النهاية.</div>
+  <div class="chips" id="chips">
+    <button data-from="8" data-to="9">من ٨ لـ ٩</button>
+    <button data-from="10" data-to="12">من ١٠ لـ ١٢</button>
+    <button data-from="9" data-to="12">من ٩ لـ ١٢</button>
   </div>
-</div>
+  <div class="times">
+    <div><label>من</label><input id="mFrom" type="time" step="60"></div>
+    <div><label>إلى</label><input id="mTo" type="time" step="60"></div>
+  </div>
+  <div class="act"><button class="go" id="mGo">ابدأ</button><button id="mCancel">إلغاء</button></div>
+</div></div>
 
-<div id="receiptOverlay">
-  <div class="paper" id="paper"></div>
-</div>
+<div id="receiptOverlay"><div class="paper" id="paper"></div></div>
 <script>
 (function(){
   "use strict";
-  var RATE=30, PER_MIN=RATE/60, WARN=300, MAX=24*60;
-  var $=function(id){return document.getElementById(id);};
-  var screens=[], seq=1, alerted={}, audioCtx=null, lastBeep=0, pending=null, lastClosed=null, history=[];
+  // ====== عدّل التلاتة دول بس ======
+  var SUPABASE_URL = "https://xvwrwvlrmmpuirvzzyoh.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2d3J3dmxybW1wdWlydnp6eW9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTE3NjQsImV4cCI6MjExMzQ2Nzc2NH0.OKpEi2dX9ECz94qfJof7Rf5LPDiUjjlnObC89L2kUG8";
+  var SHOP_ID = "3624419b-b6f7-4f21-b6f9-9b73c94861f7";
+  // =================================
 
-  function initScreens(){
-    screens=[]; for(var i=1;i<=7;i++){screens.push({num:i,active:false,kind:null,start:0,end:null,label:"",id:0,last:null});}
-    seq=1; alerted={}; lastClosed=null;
-  }
-  initScreens();
+  var $=function(id){return document.getElementById(id);};
+  var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedToday=0, todayCount=0;
+  var alerted={}, audioCtx=null, lastBeep=0, pending=null;
 
   function money(x){x=Number(x)||0;return (Math.abs(x-Math.round(x))<0.001)?String(Math.round(x)):x.toFixed(2);}
   function fmt(sec){sec=Math.max(0,Math.floor(sec));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
     var p=function(n){return String(n).padStart(2,"0");};return (h?h+":":"")+p(m)+":"+p(s);}
   function hhmm(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
-  function hhmmTs(ms){return hhmm(new Date(ms));}
-  function dt(ms){var d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+hhmm(d);}
-  function priceOf(sec){return Math.ceil(Math.max(sec,0)/60)*PER_MIN;}
-  function minsOf(sec){return Math.max(1,Math.ceil(Math.max(sec,0)/60));}
-  function toast(msg){var t=$("toast");t.textContent=msg;t.style.display="block";
+  function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";
     clearTimeout(toast._t);toast._t=setTimeout(function(){t.style.display="none";},2800);}
+  function ts(s){return s?new Date(s).getTime():null;}
+  function priceOf(sec,rate){return Math.ceil(Math.max(sec,0)/60)*rate/60;}
+  function minsOf(sec){return Math.max(1,Math.ceil(Math.max(sec,0)/60));}
 
-  function unlockAudio(){ if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-    if(audioCtx&&audioCtx.state==="suspended"){audioCtx.resume();} }
-  function beep(){
-    window.__beeps=(window.__beeps||0)+1; unlockAudio(); if(!audioCtx){return;}
+  function unlockAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+    if(audioCtx&&audioCtx.state==="suspended"){audioCtx.resume();}}
+  function beep(){window.__beeps=(window.__beeps||0)+1;unlockAudio();if(!audioCtx){return;}
     var t0=audioCtx.currentTime;
-    [0,0.28,0.56].forEach(function(off,i){
-      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    [0,0.28,0.56].forEach(function(off,i){var o=audioCtx.createOscillator(),g=audioCtx.createGain();
       o.type="square";o.frequency.value=i===2?1180:880;
-      g.gain.setValueAtTime(0.0001,t0+off);
-      g.gain.exponentialRampToValueAtTime(0.35,t0+off+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.22);
-      o.connect(g);g.connect(audioCtx.destination);o.start(t0+off);o.stop(t0+off+0.24);
-    });
-    lastBeep=Date.now();
+      g.gain.setValueAtTime(0.0001,t0+off);g.gain.exponentialRampToValueAtTime(0.35,t0+off+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.22);o.connect(g);g.connect(audioCtx.destination);
+      o.start(t0+off);o.stop(t0+off+0.24);});
+    lastBeep=Date.now();}
+  $("btnNotify").onclick=function(){unlockAudio();
+    if(!window.Notification){toast("المتصفح مش بيدعم الإشعارات — الصوت والشاشة الحمرا شغالين");return;}
+    if(Notification.permission==="granted"){toast("التنبيهات شغالة");return;}
+    Notification.requestPermission().then(function(p){toast(p==="granted"?"التنبيهات اتفعّلت":"التنبيهات مرفوضة");});};
+
+  // ---------- Supabase ----------
+  function hdr(extra){
+    var h={"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+    if(token){h["Authorization"]="Bearer "+token;}
+    return Object.assign(h, extra||{});
   }
-  $("btnNotify").onclick=function(){
-    unlockAudio();
-    if(!window.Notification){toast("المتصفح ده مش بيدعم الإشعارات — الصوت والشاشة الحمرا شغالين");return;}
-    if(Notification.permission==="granted"){toast("التنبيهات شغالة");$("btnNotify").classList.add("on");return;}
-    Notification.requestPermission().then(function(p){
-      if(p==="granted"){toast("التنبيهات اتفعّلت");$("btnNotify").classList.add("on");}
-      else{toast("التنبيهات مرفوضة — هيبقى فيه صوت والشاشة بتحمرّ");}
-    });
+  function rest(path, opts){
+    opts=opts||{};
+    return fetch(SUPABASE_URL+"/rest/v1/"+path,{method:opts.method||"GET",headers:hdr(opts.headers),body:opts.body?JSON.stringify(opts.body):null})
+      .then(function(r){return r.text().then(function(t){
+        if(!r.ok){throw new Error("("+r.status+") "+t.slice(0,120));}
+        return t?JSON.parse(t):null;});});
+  }
+  function rpc(fn, args){
+    return fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:hdr(),body:JSON.stringify(args)})
+      .then(function(r){return r.text().then(function(t){if(!r.ok){throw new Error("("+r.status+") "+t.slice(0,160));}return t?JSON.parse(t):null;});});
+  }
+  // اسم المستخدم بيتحوّل لإيميل عبر دالة login_email في قاعدة البيانات،
+  // والباسورد بيتفحص عند Supabase Auth (مش مخزّن في الصفحة).
+  function login(){
+    $("loginerr").textContent="";
+    var uname=$("email").value.trim();
+    fetch(SUPABASE_URL+"/rest/v1/rpc/login_email",{method:"POST",
+      headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({p_username:uname})})
+      .then(function(r){return r.text().then(function(t){
+        if(!r.ok){throw new Error("مش قادر أتحقق من الاسم");}
+        var em=t?JSON.parse(t):null;
+        if(!em){throw new Error("اسم المستخدم أو الباسورد غلط");}
+        return em;});})
+      .then(function(email){
+        return fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",
+          headers:{"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+          body:JSON.stringify({email:email,password:$("pass").value})});
+      })
+      .then(function(r){return r.json().then(function(d){
+        if(!r.ok){throw new Error("اسم المستخدم أو الباسورد غلط");}
+        token=d.access_token; localStorage.setItem("ps_token",token);
+        $("login2").classList.add("hide"); load(); setInterval(load,3000);
+        checkDefaultPassword();
+      });})
+      .catch(function(e){$("loginerr").textContent=e.message;});
+  }
+  // لو الباسورد لسه admin الافتراضي، بنطالبه يغيّره
+  function checkDefaultPassword(){
+    fetch(SUPABASE_URL+"/rest/v1/rpc/password_is_default",{method:"POST",headers:hdr(),body:"{}"})
+      .then(function(r){return r.text();})
+      .then(function(t){
+        if(String(t).trim()==="true"){ $("pwarn2").style.display="block"; }
+      }).catch(function(){});
+  }
+  $("btnChangePw").onclick=function(){
+    var np=$("newpw").value;
+    if(!np||np.length<6){$("pwerr").textContent="الباسورد الجديد لازم 6 حروف على الأقل";return;}
+    fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
+      headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({password:np})})
+      .then(function(r){return r.text().then(function(t){
+        if(!r.ok){throw new Error("مش قادر أغيّر الباسورد: "+t.slice(0,80));}
+        return fetch(SUPABASE_URL+"/rest/v1/rpc/clear_default_password",{method:"POST",headers:hdr(),body:"{}"});
+      });})
+      .then(function(){ $("pwarn2").style.display="none"; $("newpw").value=""; toast("الباسورد اتغيّر"); })
+      .catch(function(e){ $("pwerr").textContent=e.message; });
   };
-  $("btnReset").onclick=function(){ initScreens(); history=[]; render(); toast("اترجعت من الأول"); };
+  $("btnLogin").onclick=login;
+  $("pass").addEventListener("keydown",function(e){if(e.key==="Enter"){login();}});
+  $("btnOut").onclick=function(){localStorage.removeItem("ps_token");token="";location.reload();};
 
-  function startTimed(n,minutes){
-    var s=sc(n); if(!s||s.active){return;}
-    s.active=true; s.kind="timed"; s.start=Date.now(); s.end=s.start+minutes*60000;
-    s.label=(minutes===60?"ساعة":minutes===120?"ساعتين":money(minutes)+" دقيقة"); s.id=seq++;
-    toast("الجهاز شغال · "+s.label);
+  // ---------- data ----------
+  function load(){
+    var dayStart=new Date();dayStart.setHours(0,0,0,0);
+    Promise.all([
+      rest("screens?select=num,name,tier,price_per_hour&shop_id=eq."+SHOP_ID+"&order=num.asc"),
+      rest("sessions?select=id,screen_num,kind,start_ts,end_ts,rate_per_hour,label&shop_id=eq."+SHOP_ID+"&status=eq.active"),
+      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=40"),
+      rest("sessions?select=id,price,start_ts&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&start_ts=gte."+dayStart.toISOString())
+    ]).then(function(res){
+      screens=res[0]||[]; active=res[1]||[];
+      lastBy={}; (res[2]||[]).forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
+      closedToday=(res[3]||[]).reduce(function(a,x){return a+(Number(x.price)||0);},0);
+      todayCount=(res[3]||[]).length;
+      $("cloudbar").style.display="none";
+      render();
+    }).catch(function(e){
+      if(String(e.message).indexOf("401")>=0||String(e.message).indexOf("JWT")>=0){localStorage.removeItem("ps_token");location.reload();return;}
+      $("cloudbar").style.display="block";
+      $("cloudbar").textContent="مفيش اتصال بالسحابة: "+e.message;
+    });
   }
-  function startOpen(n){
-    var s=sc(n); if(!s||s.active){return;}
-    s.active=true; s.kind="open"; s.start=Date.now(); s.end=null; s.label="مفتوح"; s.id=seq++;
-    toast("الجهاز شغال مفتوح — من غير وقت نهاية");
-  }
-  function startRange(n,from,to){
-    var s=sc(n); if(!s||s.active){return;}
-    var now=new Date(), p=String(to).split(":");
-    var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(p[0],10),parseInt(p[1],10),0,0);
-    if(end.getTime()<=Date.now()+30000){toast("وقت النهاية لازم يكون بعد دلوقتي");return;}
-    if(end.getTime()-Date.now()>MAX*60000){toast("أقصى وقت 24 ساعة");return;}
-    s.active=true; s.kind="range"; s.start=Date.now(); s.end=end.getTime();
-    s.label="لحد "+to; s.from=from; s.id=seq++;
-    toast("الجهاز شغال من "+from+" لـ "+to);
-  }
-  function stop(n){
-    var s=sc(n); if(!s) return;
-    if(s.active){
-      var sec=(Date.now()-s.start)/1000, price=priceOf(sec), mins=minsOf(sec);
-      lastClosed={num:n,id:s.id,kind:s.kind,label:s.label,start:s.start,end:Date.now(),
-                  minutes:mins,price:price,status:"stopped"};
-      s.last=lastClosed; history.push(lastClosed);
-      toast("اتقفل · "+mins+" دقيقة · "+money(price)+" جنيه");
-    }
-    s.active=false; s.kind=null; s.start=0; s.end=null; s.label=""; s.id=0;
-    render();
-  }
-  function sc(n){return screens.filter(function(x){return x.num===n;})[0];}
 
+  function act(s){
+    return active.filter(function(x){return x.screen_num===s.num;})[0]||null;
+  }
   function tileHTML(s){
-    var tier='<span class="tier">PS5</span>';
-    var lastBtn=s.last?('<a class="printlink" href="#" data-receipt="'+s.last.id+'">اطبع فاتورة #'+s.last.id+' · '+money(s.last.price)+' ج</a>'):"";
-    if(s.active){
-      var st=(s.kind==="open")?"مفتوح":("شغال · "+s.label);
-      var ext=(s.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
+    var a=act(s), tier='<span class="tier">'+(s.tier||"PS5")+'</span>';
+    var last=lastBy[s.num];
+    var lastBtn=last?('<a class="printlink" href="#" data-receipt="'+last.id+'">اطبع فاتورة #'+last.id+' · '+money(last.price)+' ج</a>'):"";
+    if(a){
+      var st=(a.kind==="open")?"مفتوح":("شغال · "+(a.label||""));
+      var ext=(a.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+
              '<div class="btns">'+ext+'<button class="stop" data-a="stop">إيقاف</button></div>';
     }
-    return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">فاضي</div></div>'+
-           lastBtn+
-           '<div class="sub2">'+money(RATE)+' جنيه / ساعة</div>'+
-           '<div class="sub3">'+money(PER_MIN)+' جنيه للدقيقة</div>'+
+    return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">فاضي</div></div>'+lastBtn+
+           '<div class="sub2">'+money(s.price_per_hour)+' جنيه / ساعة</div>'+
+           '<div class="sub3">'+money(s.price_per_hour/60)+' جنيه للدقيقة</div>'+
            '<div class="btns">'+
              '<button class="start" data-a="start" data-m="60">ساعة</button>'+
              '<button data-a="start" data-m="120">ساعتين</button>'+
@@ -348,162 +368,133 @@
              '<button data-a="range">من / إلى</button>'+
            '</div>';
   }
-
-  function remaining(s){ return s.kind==="open"?null:Math.max((s.end-Date.now())/1000,0); }
-  function elapsed(s){ return Math.max((Date.now()-s.start)/1000,0); }
+  function elapsed(a){return Math.max((Date.now()-ts(a.start_ts))/1000,0);}
+  function remaining(a){return a.end_ts?Math.max((ts(a.end_ts)-Date.now())/1000,0):null;}
 
   function render(){
-    var grid=$("grid"), active=0, live=0;
+    var grid=$("grid"), live=0, nActive=0;
     screens.forEach(function(s){
       var el=$("tile"+s.num);
       if(!el){el=document.createElement("div");el.id="tile"+s.num;el.className="tile";grid.appendChild(el);}
-      var key=s.active?("on"+s.id):("off"+(s.last?s.last.id:""));
+      var a=act(s), key=a?("on"+a.id):("off"+(lastBy[s.num]?lastBy[s.num].id:""));
       if(el.dataset.key!==key){el.dataset.key=key;el.innerHTML=tileHTML(s);}
-      var rem=remaining(s), warn=(s.active&&rem!==null&&rem<=WARN);
-      el.className="tile"+(s.active?" active":"")+(warn?" warn":"");
-      if(s.active){
-        active++; live+=priceOf(elapsed(s));
-        el.querySelector(".time").textContent=(s.kind==="open")?fmt(elapsed(s)):fmt(rem);
-        el.querySelector(".sub2").textContent=subText(s,rem);
+      var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
+      el.className="tile"+(a?" active":"")+(warn?" warn":"");
+      if(a){
+        nActive++; live+=priceOf(elapsed(a),Number(a.rate_per_hour));
+        el.querySelector(".time").textContent=(a.kind==="open")?fmt(elapsed(a)):fmt(rem);
+        var e=elapsed(a), p=priceOf(e,Number(a.rate_per_hour)), m=minsOf(e);
+        el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+m+" دقيقة")
+          :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+m+" دقيقة"));
       }
     });
-    var closed=history.reduce(function(a,x){return a+x.price;},0);
-    $("sActive").textContent=active;
-    $("sCount").textContent=history.length+active;
-    $("sTotal").textContent=money(closed+live);
-    $("rAll").textContent=money(closed+live);
-    if(lastClosed){
-      $("rLast").textContent="جهاز "+lastClosed.num;
-      $("rLastSub").textContent=lastClosed.minutes+" دقيقة · "+money(lastClosed.price)+" جنيه · "+hhmmTs(lastClosed.start)+" → "+hhmmTs(lastClosed.end);
-    }
+    $("sActive").textContent=nActive;
+    $("sCount").textContent=todayCount+nActive;
+    $("sTotal").textContent=money(closedToday+live);
     checkAlerts();
   }
-  function subText(s,rem){
-    var e=elapsed(s), p=priceOf(e), mins=minsOf(e);
-    if(s.kind==="open"){return "مفتوح · "+money(p)+" جنيه · "+mins+" دقيقة";}
-    if(rem!==null&&rem<=WARN){return "فاضل "+fmt(rem)+" · "+money(p)+" جنيه";}
-    return money(p)+" جنيه · "+mins+" دقيقة";
-  }
-
   function checkAlerts(){
-    var due=[], changed=false;
+    var due=[],changed=false;
     screens.forEach(function(s){
-      if(!s.active) return;
-      var rem=remaining(s);
-      if(rem!==null&&rem<=WARN&&rem>0){
-        due.push(s);
-        var k=s.num+"-"+s.id;
-        if(!alerted[k]){
-          alerted[k]=true; changed=true;
-          try{ if(window.Notification&&Notification.permission==="granted"){
-            new Notification("جهاز "+s.num+" فاضل له 5 دقايق","الوقت هيخلص "+fmt(rem));
-          }}catch(e){}
-        }
+      var a=act(s); if(!a) return;
+      var rem=remaining(a);
+      if(rem!==null&&rem<=300&&rem>0){
+        due.push({num:s.num,rem:rem});
+        if(!alerted[a.id]){alerted[a.id]=true;changed=true;
+          try{if(window.Notification&&Notification.permission==="granted"){
+            new Notification("جهاز "+s.num+" فاضل له 5 دقايق","الوقت هيخلص "+fmt(rem));}}catch(e){}}
       }
     });
     if(changed){beep();}
     var b=$("banner");
-    if(due.length){
-      b.style.display="block";
-      b.innerHTML=due.map(function(s){return "⚠️ جهاز <b>"+s.num+"</b> فاضل له <b class='ltr'>"+fmt(remaining(s))+"</b>";}).join(" &nbsp;·&nbsp; ");
-    } else { b.style.display="none"; }
+    if(due.length){b.style.display="block";
+      b.innerHTML=due.map(function(x){return "⚠️ جهاز <b>"+x.num+"</b> فاضل له <b class='ltr'>"+fmt(x.rem)+"</b>";}).join(" &nbsp;·&nbsp; ");
+    } else {b.style.display="none";}
   }
-
-  setInterval(function(){ render();
-    var any=screens.some(function(s){var r=remaining(s);return s.active&&r!==null&&r<=WARN&&r>0;});
+  setInterval(function(){ if(!screens.length)return; render();
+    var any=screens.some(function(s){var a=act(s);var r=a?remaining(a):null;return a&&r!==null&&r<=300&&r>0;});
     if(any&&Date.now()-lastBeep>25000){beep();}
   },1000);
 
-  // أزرار الكروت
+  // ---------- actions ----------
+  function start(screen, body){
+    rpc("start_session", Object.assign({p_shop:SHOP_ID,p_screen:screen},body))
+      .then(function(){toast("الجهاز شغال");load();})
+      .catch(function(e){toast(e.message);});
+  }
   $("grid").addEventListener("click",function(e){
-    var a=e.target.closest("[data-receipt]");
-    if(a){ e.preventDefault(); showReceipt(parseInt(a.dataset.receipt,10)); return; }
+    var link=e.target.closest("[data-receipt]");
+    if(link){e.preventDefault();showReceipt(parseInt(link.dataset.receipt,10));return;}
     var b=e.target.closest("button"); if(!b) return;
-    var tile=b.closest(".tile"), n=parseInt(tile.id.replace("tile",""),10), act=b.dataset.a, m=b.dataset.m;
-    if(act==="stop"){ stop(n); return; }
-    if(act==="ext"){ var s=sc(n); if(s&&s.active&&s.end){s.end+=3600000; s.label="لحد "+hhmmTs(s.end); render(); toast("اتزاد ساعة");} return; }
-    if(act==="range"){ openModal(n); return; }
-    if(act==="start"){ if(m==="open"){startOpen(n);} else {startTimed(n,parseInt(m,10));} render(); }
+    var n=parseInt(b.closest(".tile").id.replace("tile",""),10), a=b.dataset.a, m=b.dataset.m;
+    if(a==="stop"){
+      if(!confirm("تقفل الجهاز "+n+" دلوقتي؟")){return;}
+      rpc("stop_session",{p_shop:SHOP_ID,p_screen:n}).then(function(){toast("اتقفل");load();}).catch(function(err){toast(err.message);});
+      return;
+    }
+    if(a==="ext"){
+      var cur=active.filter(function(x){return x.screen_num===n;})[0];
+      if(!cur){return;}
+      var end=new Date(new Date(cur.end_ts).getTime()+3600000).toISOString();
+      rest("sessions?id=eq."+cur.id,{method:"PATCH",body:{end_ts:end}}).then(function(){toast("اتزاد ساعة");load();}).catch(function(err){toast(err.message);});
+      return;
+    }
+    if(a==="range"){openModal(n);return;}
+    if(a==="start"){
+      if(m==="open"){start(n,{p_kind:"open",p_minutes:null,p_end:null,p_label:"مفتوح"});}
+      else {start(n,{p_kind:"timed",p_minutes:parseInt(m,10),p_end:null,p_label:(m==="60"?"ساعة":m==="120"?"ساعتين":m+" دقيقة")});}
+    }
   });
 
-  // من / إلى
-  function openModal(n){
-    pending=n;
+  function openModal(n){pending=n;
     $("mTitle").textContent="وقت مخصوص — جهاز "+n;
-    $("mFrom").value=hhmm(new Date());
-    $("mTo").value=hhmm(new Date(Date.now()+3600000));
+    $("mFrom").value=hhmm(new Date());$("mTo").value=hhmm(new Date(Date.now()+3600000));
     document.querySelectorAll("#chips button").forEach(function(x){x.classList.remove("sel");});
-    $("modal").classList.add("on");
-  }
+    $("modal").classList.add("on");}
   function closeModal(){$("modal").classList.remove("on");pending=null;}
   $("mCancel").onclick=closeModal;
   $("modal").onclick=function(e){if(e.target===$("modal")){closeModal();}};
   document.querySelectorAll("#chips button").forEach(function(b){
-    b.onclick=function(){
-      document.querySelectorAll("#chips button").forEach(function(x){x.classList.remove("sel");});
+    b.onclick=function(){document.querySelectorAll("#chips button").forEach(function(x){x.classList.remove("sel");});
       b.classList.add("sel");
       $("mFrom").value=String(b.dataset.from).padStart(2,"0")+":00";
-      $("mTo").value=String(b.dataset.to).padStart(2,"0")+":00";
-    };
-  });
+      $("mTo").value=String(b.dataset.to).padStart(2,"0")+":00";};});
   $("mGo").onclick=function(){
     var from=$("mFrom").value,to=$("mTo").value,n=pending;
     if(!from||!to){toast("اكتب من كام لـ كام");return;}
-    if(from===to){toast("وقت البداية والنهاية نفس الحاجة");return;}
-    closeModal(); startRange(n,from,to); render();
+    var now=new Date(),p=to.split(":");
+    var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(p[0],10),parseInt(p[1],10),0,0);
+    if(end.getTime()<=Date.now()+30000){toast("وقت النهاية لازم يكون بعد دلوقتي");return;}
+    closeModal();
+    start(n,{p_kind:"range",p_minutes:null,p_end:end.toISOString(),p_label:"لحد "+to});
   };
 
-  // الفاتورة
+  // ---------- receipt ----------
   function showReceipt(id){
-    var r=lastClosed; if(!r||r.id!==id){ // ابحث في آخر الجلسات
-      return;
-    }
+    var r=null; Object.keys(lastBy).forEach(function(k){if(lastBy[k]&&lastBy[k].id===id){r=lastBy[k];}});
+    if(!r){toast("مش لاقي الفاتورة");return;}
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"}[r.kind]||r.kind;
-    $("paper").innerHTML =
-      '<h1>بلايستيشن فايف</h1>'+
-      '<div class="inv">فاتورة رقم '+r.id+' · نسخة تجريبية</div><hr>'+
-      '<div class="r"><span>الجهاز رقم</span><b>'+r.num+'</b></div>'+
+    var s=screens.filter(function(x){return x.num===r.screen_num;})[0]||{price_per_hour:30};
+    var rate=Number(s.price_per_hour||30);
+    $("paper").innerHTML='<h1>بلايستيشن فايف</h1>'+
+      '<div class="inv">فاتورة رقم '+r.id+'</div><hr>'+
+      '<div class="r"><span>الجهاز رقم</span><b>'+r.screen_num+'</b></div>'+
       '<div class="r"><span>نوع الوقت</span><span>'+kindAr+'</span></div>'+
-      '<div class="r"><span>البداية</span><span>'+dt(r.start)+'</span></div>'+
-      '<div class="r"><span>النهاية</span><span>'+dt(r.end)+'</span></div>'+
-      '<div class="r"><span>المدة</span><span>'+r.minutes+' دقيقة</span></div>'+
-      '<div class="r"><span>سعر الدقيقة</span><span>'+money(PER_MIN)+' جنيه</span></div>'+
-      '<div class="r"><span>سعر الساعة</span><span>'+money(RATE)+' جنيه</span></div><hr>'+
+      '<div class="r"><span>البداية</span><span>'+new Date(r.start_ts).toLocaleString("ar-EG")+'</span></div>'+
+      '<div class="r"><span>النهاية</span><span>'+(r.closed_ts?new Date(r.closed_ts).toLocaleString("ar-EG"):"—")+'</span></div>'+
+      '<div class="r"><span>المدة</span><span>'+(r.minutes||0)+' دقيقة</span></div>'+
+      '<div class="r"><span>سعر الدقيقة</span><span>'+money(rate/60)+' جنيه</span></div>'+
+      '<div class="r"><span>سعر الساعة</span><span>'+money(rate)+' جنيه</span></div><hr>'+
       '<div class="r tot"><span>الإجمالي</span><span>'+money(r.price)+' جنيه</span></div><hr>'+
-      '<div class="foot">شكرًا لزيارتكم · دي نسخة تجريبية</div>'+
+      '<div class="foot">شكرًا لزيارتكم</div>'+
       '<div class="no-print"><button onclick="window.print()">إعادة طباعة</button>'+
       '<button onclick="document.getElementById(\'receiptOverlay\').classList.remove(\'on\')">إغلاق</button></div>';
     $("receiptOverlay").classList.add("on");
   }
-  $("receiptOverlay").onclick=function(e){ if(e.target===$("receiptOverlay")){$("receiptOverlay").classList.remove("on");} };
+  $("receiptOverlay").onclick=function(e){if(e.target===$("receiptOverlay")){$("receiptOverlay").classList.remove("on");}};
 
   document.addEventListener("click",function once(){unlockAudio();document.removeEventListener("click",once);});
-
-  // ===== بوابة دخول الديمو =====
-  // ملاحظة مهمة: دي بوابة عرض بس (demo gate) — الباسورد هنا مكتوب في الكود،
-  // وأي حد يفتح الصفحة يقدر يقراه. الأمان الحقيقي في النسخة اللي على سيرفر المحل
-  // وفي نسخة السحابة (Supabase Auth).
-  var DEMO_USER="admin", DEMO_PASS="admin";
-  function demoAuthed(){return localStorage.getItem("ps_demo_auth")==="1";}
-  function applyAuth(){
-    if(demoAuthed()){$("login3").classList.add("hide");}
-    else{$("login3").classList.remove("hide");}
-  }
-  $("btnLogin2").onclick=function(){
-    var u=($("lu").value||"").trim(), p=$("lp").value||"";
-    if(u===DEMO_USER&&p===DEMO_PASS){
-      localStorage.setItem("ps_demo_auth","1");$("loginerr2").textContent="";applyAuth();unlockAudio();render();
-    } else {
-      $("loginerr2").textContent="اسم المستخدم أو الباسورد غلط";
-    }
-  };
-  $("lp").addEventListener("keydown",function(e){if(e.key==="Enter"){$("btnLogin2").click();}});
-  $("btnLogout2") && ($("btnLogout2").onclick=function(){
-    localStorage.removeItem("ps_demo_auth");applyAuth();
-  });
-  applyAuth();
-
-  render();
+  if(token){$("login2").classList.add("hide");load();setInterval(load,3000);}
 })();
 </script>
 </body>
