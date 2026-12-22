@@ -196,7 +196,21 @@
   <div class="stat"><div class="k">جلسات النهاردة</div><div class="v" id="sCount">0</div></div>
   <div class="stat"><div class="k">شغال دلوقتي</div><div class="v" id="sActive">0</div></div>
 </div>
+<div class="tabs">
+  <button id="tabS" class="sel">الأجهزة</button>
+  <button id="tabR">التقارير</button>
+</div>
 <div class="grid" id="grid"></div>
+
+<div id="report">
+  <div class="cards">
+    <div class="card"><div class="k">إيراد اليوم</div><div class="v"><span id="rRev">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s" id="rDate">—</div></div>
+    <div class="card"><div class="k">عدد الجلسات</div><div class="v" id="rCount">0</div><div class="s" id="rAvg">متوسط المدة —</div></div>
+  </div>
+  <button class="ghost" id="btnCsv">تنزيل الجلسات CSV</button>
+  <h2>كل الجلسات المخلصة</h2>
+  <table><thead><tr><th>جهاز</th><th>من</th><th>إلى</th><th>دقايق</th><th>السعر</th><th>فاتورة</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
 <footer>العدّاد على السيرفر المحلي · الصفحة بتعرض وتبعت أوامر</footer>
 <div id="toast" role="status"></div>
 
@@ -226,7 +240,7 @@
   // =================================
 
   var $=function(id){return document.getElementById(id);};
-  var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedToday=0, todayCount=0;
+  var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedAll=[], closedToday=0, todayCount=0;
   var alerted={}, audioCtx=null, lastBeep=0, pending=null;
 
   function money(x){x=Number(x)||0;return (Math.abs(x-Math.round(x))<0.001)?String(Math.round(x)):x.toFixed(2);}
@@ -328,11 +342,12 @@
     Promise.all([
       rest("screens?select=num,name,tier,price_per_hour&shop_id=eq."+SHOP_ID+"&order=num.asc"),
       rest("sessions?select=id,screen_num,kind,start_ts,end_ts,rate_per_hour,label&shop_id=eq."+SHOP_ID+"&status=eq.active"),
-      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=40"),
+      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=200"),
       rest("sessions?select=id,price,start_ts&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&start_ts=gte."+dayStart.toISOString())
     ]).then(function(res){
       screens=res[0]||[]; active=res[1]||[];
-      lastBy={}; (res[2]||[]).forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
+      closedAll=res[2]||[];
+      lastBy={}; closedAll.forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
       closedToday=(res[3]||[]).reduce(function(a,x){return a+(Number(x.price)||0);},0);
       todayCount=(res[3]||[]).length;
       $("cloudbar").style.display="none";
@@ -422,9 +437,11 @@
       .then(function(){toast("الجهاز شغال");load();})
       .catch(function(e){toast(e.message);});
   }
-  $("grid").addEventListener("click",function(e){
+  document.addEventListener("click",function(e){
     var link=e.target.closest("[data-receipt]");
-    if(link){e.preventDefault();showReceipt(parseInt(link.dataset.receipt,10));return;}
+    if(link){e.preventDefault();showReceipt(parseInt(link.dataset.receipt,10));}
+  });
+  $("grid").addEventListener("click",function(e){
     var b=e.target.closest("button"); if(!b) return;
     var n=parseInt(b.closest(".tile").id.replace("tile",""),10), a=b.dataset.a, m=b.dataset.m;
     if(a==="stop"){
@@ -471,7 +488,7 @@
 
   // ---------- receipt ----------
   function showReceipt(id){
-    var r=null; Object.keys(lastBy).forEach(function(k){if(lastBy[k]&&lastBy[k].id===id){r=lastBy[k];}});
+    var r=null; closedAll.forEach(function(x){if(x.id===id){r=x;}});
     if(!r){toast("مش لاقي الفاتورة");return;}
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"}[r.kind]||r.kind;
     var s=screens.filter(function(x){return x.num===r.screen_num;})[0]||{price_per_hour:30};
@@ -492,6 +509,50 @@
     $("receiptOverlay").classList.add("on");
   }
   $("receiptOverlay").onclick=function(e){if(e.target===$("receiptOverlay")){$("receiptOverlay").classList.remove("on");}};
+
+  // ---------- التقارير ----------
+  function hhmmOf(iso){var d=new Date(iso);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+  function dtOf(iso){if(!iso){return "—";}var d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+hhmmOf(iso);}
+  function loadReport(){
+    var dayStart=new Date();dayStart.setHours(0,0,0,0);
+    var today=closedAll.filter(function(x){return new Date(x.start_ts).getTime()>=dayStart.getTime();});
+    var rev=today.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+    var mins=today.reduce(function(a,x){return a+(Number(x.minutes)||0);},0);
+    $("rRev").textContent=money(rev);
+    $("rCount").textContent=today.length;
+    $("rAvg").textContent=today.length?("متوسط المدة "+Math.round(mins/today.length)+" دقيقة"):"مفيش جلسات النهاردة";
+    $("rDate").textContent=new Date().toLocaleDateString("ar-EG");
+    $("rows").innerHTML=closedAll.map(function(x){
+      return "<tr><td>جهاز "+x.screen_num+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
+             "<td>"+(x.minutes||0)+"</td><td>"+money(x.price)+"</td>"+
+             '<td><a href="#" data-receipt="'+x.id+'" style="display:inline-block;padding:7px 10px;border-radius:9px;background:#2ecc71;color:#05230f;font-weight:700;text-decoration:none">فاتورة #'+x.id+"</a></td></tr>";
+    }).join("")||'<tr><td colspan="6" class="muted">مفيش جلسات خلصت لسه</td></tr>';
+  }
+  function csv(){
+    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","سعر الدقيقة","الإجمالي"];
+    var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"};
+    var lines=[head.join(",")];
+    closedAll.slice().reverse().forEach(function(x){
+      var rate=(Number(x.price)||0)/(Number(x.minutes)||1);
+      lines.push([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
+                  x.minutes||0,money(rate),money(x.price)].join(","));
+    });
+    var blob=new Blob([String.fromCharCode(65279)+lines.join(String.fromCharCode(10))],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="sessions-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    toast("اتنزّل CSV");
+  }
+  function showTab(r){
+    $("grid").style.display=r?"none":"grid";
+    $("report").style.display=r?"block":"none";
+    $("tabS").className=r?"":"sel"; $("tabR").className=r?"sel":"";
+    if(r){loadReport();}
+  }
+  $("tabS").onclick=function(){showTab(false);};
+  $("tabR").onclick=function(){showTab(true);};
+  $("btnCsv").onclick=csv;
 
   document.addEventListener("click",function once(){unlockAudio();document.removeEventListener("click",once);});
   if(token){$("login2").classList.add("hide");load();setInterval(load,3000);}
