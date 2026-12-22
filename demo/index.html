@@ -250,7 +250,7 @@
   function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";
     clearTimeout(toast._t);toast._t=setTimeout(function(){t.style.display="none";},2800);}
   function ts(s){return s?new Date(s).getTime():null;}
-  function priceOf(sec,rate){return Math.ceil(Math.max(sec,0)/60)*rate/60;}
+  function priceOf(sec,rate){return Math.round(Math.max(sec,0)*rate/3600);}
   var MULTI_RATE=40;
   function segs(sess,untilMs){
     var rs=(sess.session_rates||[]).slice().sort(function(a,b){return new Date(a.from_ts)-new Date(b.from_ts);});
@@ -266,10 +266,9 @@
   function sessionPrice(sess,untilMs){
     var total=0;
     segs(sess,untilMs).forEach(function(g){
-      var mins=Math.max(1,Math.ceil((g.to-g.from)/60000));
-      total+=mins*g.rate/60;
+      total+=Math.max(0,(g.to-g.from)/1000)*g.rate/3600;
     });
-    return Math.round(total*100)/100;
+    return Math.round(total);
   }
   function currentRate(sess){
     var g=segs(sess,null); return g.length?g[g.length-1].rate:Number(sess.rate_per_hour||30);
@@ -434,9 +433,9 @@
       if(a){
         nActive++; live+=sessionPrice(a,null);
         el.querySelector(".time").textContent=(a.kind==="open")?fmt(elapsed(a)):fmt(rem);
-        var e=elapsed(a), p=sessionPrice(a,null), m=minsOf(e);
-        el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+m+" دقيقة")
-          :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+m+" دقيقة"));
+        var e=elapsed(a), p=sessionPrice(a,null);
+        el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+fmt(e))
+          :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+fmt(e)));
         var rr=currentRate(a), rl=el.querySelector(".rate");
         var mbtn=el.querySelector(".mbtn");
         if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"عادي":"ملتي";mbtn.className="mbtn"+(mm?" start":"");}
@@ -547,10 +546,11 @@
     var until=r.closed_ts?new Date(r.closed_ts).getTime():null;
     var gs=segs(r,until);
     var total=sessionPrice(r,until);
+    var totalSec=gs.reduce(function(a,g){return a+Math.max(0,(g.to-g.from)/1000);},0);
     var rowsHtml=gs.map(function(g){
-      var mins=Math.max(1,Math.ceil((g.to-g.from)/60000));
-      return '<div class="r" style="font-size:13px"><span dir="ltr">'+hhmmOf(new Date(g.from).toISOString())+' - '+hhmmOf(new Date(g.to).toISOString())+
-             '</span><span dir="ltr">'+mins+' × '+money(g.rate/60)+' = '+money(mins*g.rate/60)+'</span></div>';
+      var sec=Math.max(0,(g.to-g.from)/1000);
+      return '<div class="r" style="font-size:13px"><span dir="ltr">'+hhmmssOf(new Date(g.from).toISOString())+' - '+hhmmssOf(new Date(g.to).toISOString())+
+             '</span><span dir="ltr">'+fmt(sec)+' · '+money(sec*g.rate/3600)+'</span></div>';
     }).join("");
     $("paper").innerHTML='<h1>بلايستيشن فايف</h1>'+
       '<div class="inv">فاتورة رقم '+r.id+'</div><hr>'+
@@ -558,10 +558,11 @@
       '<div class="r"><span>نوع الوقت</span><span>'+kindAr+'</span></div>'+
       '<div class="r"><span>البداية</span><span>'+hhmmOf(r.start_ts)+'</span></div>'+
       '<div class="r"><span>النهاية</span><span>'+(r.closed_ts?hhmmOf(r.closed_ts):"—")+'</span></div>'+
-      '<div class="r"><span>المدة</span><span>'+(r.minutes||0)+' دقيقة</span></div><hr>'+
+      '<div class="r"><span>المدة</span><span dir="ltr">'+fmt(totalSec)+'</span></div><hr>'+
       '<div class="sub" style="text-align:right;font-size:12px;margin-bottom:4px">تفاصيل الوقت:</div>'+
       rowsHtml+'<hr>'+
-      '<div class="r tot"><span>الإجمالي</span><span>'+money(total)+' جنيه</span></div><hr>'+
+      '<div class="r tot"><span>الإجمالي</span><span>'+money(total)+' جنيه</span></div>'+
+      '<div style="font-size:11px;color:#666;text-align:center">التقريب لأقرب جنيه</div><hr>'+
       '<div class="foot">شكرًا لزيارتكم</div>'+
       '<div class="no-print"><button onclick="window.print()">إعادة طباعة</button>'+
       '<button onclick="document.getElementById(\'receiptOverlay\').classList.remove(\'on\')">إغلاق</button></div>';
@@ -571,6 +572,7 @@
 
   // ---------- التقارير ----------
   function hhmmOf(iso){var d=new Date(iso);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+  function hhmmssOf(iso){var d=new Date(iso);return hhmmOf(iso)+":"+String(d.getSeconds()).padStart(2,"0");}
   function dtOf(iso){if(!iso){return "—";}var d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+hhmmOf(iso);}
   function loadReport(){
     var dayStart=new Date();dayStart.setHours(0,0,0,0);
