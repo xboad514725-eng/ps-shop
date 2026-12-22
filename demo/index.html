@@ -310,7 +310,10 @@
 
   var $=function(id){return document.getElementById(id);};
   var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedAll=[], closedToday=0, todayCount=0;
-  var alerted={}, audioCtx=null, lastBeep=0, pending=null, multiMode={};
+  var alerted={}, audioCtx=null, lastBeep=0, pending=null;
+  var multiMode={};
+  try{multiMode=JSON.parse(localStorage.getItem('psMulti')||'{}')||{};}catch(e){multiMode={};}
+  function saveMulti(){try{localStorage.setItem('psMulti',JSON.stringify(multiMode));}catch(e){}}
 
   function money(x){x=Number(x)||0;return (Math.abs(x-Math.round(x))<0.001)?String(Math.round(x)):x.toFixed(2);}
   function fmt(sec){sec=Math.max(0,Math.floor(sec));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
@@ -337,7 +340,9 @@
     segs(sess,untilMs).forEach(function(g){
       total+=Math.max(0,(g.to-g.from)/1000)*g.rate/3600;
     });
-    return Math.round(total);
+    var first=segs(sess,untilMs)[0];
+    var floor=first?Number(first.rate)/60:0.5;
+    return Math.max(Math.round(total),floor);
   }
   function currentRate(sess){
     var g=segs(sess,null); return g.length?g[g.length-1].rate:Number(sess.rate_per_hour||30);
@@ -498,7 +503,7 @@
       var a=act(s), key=a?("on"+a.id):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0));
       if(el.dataset.key!==key){el.dataset.key=key;el.innerHTML=tileHTML(s);}
       var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
-      el.className="tile"+(a?" active":"")+(warn?" warn":"");
+      el.className="tile"+(a?" active":"")+(warn?" warn":"")+((!a&&multiMode[s.num])?" multi":"");
       if(a){
         nActive++; live+=sessionPrice(a,null);
         el.querySelector(".time").textContent=(a.kind==="open")?fmt(elapsed(a)):fmt(rem);
@@ -572,8 +577,13 @@
         var to=(currentRate(cur)>30.5)?30:MULTI_RATE;
         rpc("set_rate",{p_shop:SHOP_ID,p_screen:n,p_rate:to}).then(function(){toast(to>30?"ملتي شغال — 40 جنيه/ساعة من دلوقتي":"رجع للعادي — 30 جنيه/ساعة من دلوقتي");load();}).catch(function(e){toast(e.message);});
       } else {
-        multiMode[n]=!multiMode[n];
+        multiMode[n]=!multiMode[n]; saveMulti();
         toast(multiMode[n]?"الجهاز هيتحسب ملتي (40/ساعة)":"رجع عادي (30/ساعة)");
+        var tb=$("tile"+n);
+        if(tb){var mb2=tb.querySelector('button[data-a="multi"]');
+          if(mb2){mb2.textContent=multiMode[n]?"● ملتي شغال":"ملتي (40/ساعة)";
+                  mb2.className="wide"+(multiMode[n]?" multiOn":"");}
+          tb.classList.toggle("multi",!!multiMode[n]);}
         render();
       }
       return;
