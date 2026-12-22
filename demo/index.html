@@ -352,10 +352,6 @@
 <div id="drinksView">
   <div class="daybar"><label>قايمة المشروبات</label></div>
   <table><thead><tr><th>الاسم</th><th>السعر</th><th></th></tr></thead><tbody id="drinkRows"></tbody></table>
-  <div class="daybar"><label>مهلة قبل فصل الشاشة (دقايق)</label>
-    <input id="graceIn" type="number" inputmode="numeric" min="0" max="60" class="din p" style="flex:0 1 90px">
-    <button id="btnGrace" class="ghost" style="width:auto;padding:11px 16px">حفظ</button>
-  </div>
   <div class="daybar"><label>مقاس ورق الطباعة</label>
     <select id="paperSel" class="din p" style="flex:0 1 150px">
       <option value="80">80mm (حراري)</option>
@@ -923,14 +919,6 @@
     if(which==="d"){loadDrinks();}
   }
   applyPaper();
-  var gi=$("graceIn");
-  if(gi){gi.value=String(graceMin);
-    $("btnGrace").onclick=function(){
-      var v=Math.max(0,Math.min(60,parseInt(gi.value,10)||0));
-      rest("shops?id=eq."+SHOP_ID,{method:"PATCH",body:{grace_minutes:v}})
-        .then(function(){graceMin=v;toast("المهلة بقت "+v+" دقيقة");load();})
-        .catch(function(e){toast(e.message);});
-    };}
   var ps=$("paperSel");
   if(ps){ps.onchange=function(){localStorage.setItem(PAPER_KEY,ps.value);applyPaper();toast("مقاس الطباعة اتغير");};}
   window.acceptOt=function(id,accept){
