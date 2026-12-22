@@ -889,7 +889,7 @@
     dayKey=d;
     $("rDate").textContent=d;
     var a=new Date(d+"T00:00:00"), b2=new Date(a.getTime()+86400000);
-    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
+    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,overtime_seconds,overtime_amount,overtime_accepted,closed_by,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
          "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500")
       .then(function(list){
         if(dayKey!==d){return;}
