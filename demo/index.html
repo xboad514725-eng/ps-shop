@@ -241,7 +241,7 @@
 
   var $=function(id){return document.getElementById(id);};
   var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedAll=[], closedToday=0, todayCount=0;
-  var alerted={}, audioCtx=null, lastBeep=0, pending=null;
+  var alerted={}, audioCtx=null, lastBeep=0, pending=null, multiMode={};
 
   function money(x){x=Number(x)||0;return (Math.abs(x-Math.round(x))<0.001)?String(Math.round(x)):x.toFixed(2);}
   function fmt(sec){sec=Math.max(0,Math.floor(sec));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
@@ -251,6 +251,29 @@
     clearTimeout(toast._t);toast._t=setTimeout(function(){t.style.display="none";},2800);}
   function ts(s){return s?new Date(s).getTime():null;}
   function priceOf(sec,rate){return Math.ceil(Math.max(sec,0)/60)*rate/60;}
+  var MULTI_RATE=40;
+  function segs(sess,untilMs){
+    var rs=(sess.session_rates||[]).slice().sort(function(a,b){return new Date(a.from_ts)-new Date(b.from_ts);});
+    if(!rs.length){rs=[{rate_per_hour:sess.rate_per_hour||30,from_ts:sess.start_ts}];}
+    var end=untilMs||Date.now(), out=[];
+    for(var i=0;i<rs.length;i++){
+      var from=new Date(rs[i].from_ts).getTime();
+      var to=(i+1<rs.length)?new Date(rs[i+1].from_ts).getTime():end;
+      if(to>from){out.push({rate:Number(rs[i].rate_per_hour),from:from,to:to});}
+    }
+    return out;
+  }
+  function sessionPrice(sess,untilMs){
+    var total=0;
+    segs(sess,untilMs).forEach(function(g){
+      var mins=Math.max(1,Math.ceil((g.to-g.from)/60000));
+      total+=mins*g.rate/60;
+    });
+    return Math.round(total*100)/100;
+  }
+  function currentRate(sess){
+    var g=segs(sess,null); return g.length?g[g.length-1].rate:Number(sess.rate_per_hour||30);
+  }
   function minsOf(sec){return Math.max(1,Math.ceil(Math.max(sec,0)/60));}
 
   function unlockAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
@@ -341,8 +364,8 @@
     var dayStart=new Date();dayStart.setHours(0,0,0,0);
     Promise.all([
       rest("screens?select=num,name,tier,price_per_hour&shop_id=eq."+SHOP_ID+"&order=num.asc"),
-      rest("sessions?select=id,screen_num,kind,start_ts,end_ts,rate_per_hour,label&shop_id=eq."+SHOP_ID+"&status=eq.active"),
-      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=200"),
+      rest("sessions?select=id,screen_num,kind,start_ts,end_ts,rate_per_hour,label,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+"&status=eq.active"),
+      rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&order=closed_ts.desc&limit=200"),
       rest("sessions?select=id,price,start_ts&shop_id=eq."+SHOP_ID+"&status=in.(done,stopped)&start_ts=gte."+dayStart.toISOString())
     ]).then(function(res){
       screens=res[0]||[]; active=res[1]||[];
@@ -362,25 +385,38 @@
   function act(s){
     return active.filter(function(x){return x.screen_num===s.num;})[0]||null;
   }
+  function statsFor(num){
+    var dayStart=new Date();dayStart.setHours(0,0,0,0);
+    var rows=closedAll.filter(function(x){return x.screen_num===num && new Date(x.start_ts).getTime()>=dayStart.getTime();});
+    var rev=rows.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+    return {n:rows.length, rev:rev};
+  }
   function tileHTML(s){
     var a=act(s), tier='<span class="tier">'+(s.tier||"PS5")+'</span>';
     var last=lastBy[s.num];
     var lastBtn=last?('<a class="printlink" href="#" data-receipt="'+last.id+'">اطبع فاتورة #'+last.id+' · '+money(last.price)+' ج</a>'):"";
+    var st0=statsFor(s.num);
+    var stats='<div class="sub3">النهاردة: '+st0.n+' جلسة · '+money(st0.rev)+' جنيه</div>';
     if(a){
+      var rate=currentRate(a);
+      var isMulti=rate>30.5;
       var st=(a.kind==="open")?"مفتوح":("شغال · "+(a.label||""));
       var ext=(a.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
+      var mb='<button data-a="multi" data-to="'+(isMulti?30:MULTI_RATE)+'" class="'+(isMulti?"start":"")+'">'+(isMulti?"عادي":"ملتي")+'</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
-             '<div class="time"></div><div class="sub2"></div>'+
-             '<div class="btns">'+ext+'<button class="stop" data-a="stop">إيقاف</button></div>';
+             '<div class="time"></div><div class="sub2"></div>'+stats+
+             '<div class="sub3">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
+             '<div class="btns">'+ext+mb+'<button class="stop wide" data-a="stop">إيقاف</button></div>';
     }
+    var multi=!!multiMode[s.num];
     return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">فاضي</div></div>'+lastBtn+
-           '<div class="sub2">'+money(s.price_per_hour)+' جنيه / ساعة</div>'+
-           '<div class="sub3">'+money(s.price_per_hour/60)+' جنيه للدقيقة</div>'+
+           '<div class="sub2">'+money(s.price_per_hour)+' جنيه / ساعة · '+money(s.price_per_hour/60)+' للدقيقة</div>'+stats+
            '<div class="btns">'+
              '<button class="start" data-a="start" data-m="60">ساعة</button>'+
              '<button data-a="start" data-m="120">ساعتين</button>'+
              '<button data-a="start" data-m="open">أوبن</button>'+
              '<button data-a="range">من / إلى</button>'+
+             '<button class="wide '+(multi?"start":"")+'" data-a="multi">'+(multi?"ملتي شغال (40/ساعة)":"ملتي (40/ساعة)")+'</button>'+
            '</div>';
   }
   function elapsed(a){return Math.max((Date.now()-ts(a.start_ts))/1000,0);}
@@ -396,9 +432,9 @@
       var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
       el.className="tile"+(a?" active":"")+(warn?" warn":"");
       if(a){
-        nActive++; live+=priceOf(elapsed(a),Number(a.rate_per_hour));
+        nActive++; live+=sessionPrice(a,null);
         el.querySelector(".time").textContent=(a.kind==="open")?fmt(elapsed(a)):fmt(rem);
-        var e=elapsed(a), p=priceOf(e,Number(a.rate_per_hour)), m=minsOf(e);
+        var e=elapsed(a), p=sessionPrice(a,null), m=minsOf(e);
         el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+m+" دقيقة")
           :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+m+" دقيقة"));
       }
@@ -457,9 +493,22 @@
       return;
     }
     if(a==="range"){openModal(n);return;}
+    if(a==="multi"){
+      var cur=active.filter(function(x){return x.screen_num===n;})[0];
+      if(cur){
+        var to=parseFloat(b.dataset.to||MULTI_RATE);
+        rpc("set_rate",{p_shop:SHOP_ID,p_screen:n,p_rate:to}).then(function(){toast(to>30?"ملتي شغال — 40 جنيه/ساعة من دلوقتي":"رجع للعادي — 30 جنيه/ساعة من دلوقتي");load();}).catch(function(e){toast(e.message);});
+      } else {
+        multiMode[n]=!multiMode[n];
+        toast(multiMode[n]?"الجهاز هيتحسب ملتي (40/ساعة)":"رجع عادي (30/ساعة)");
+        render();
+      }
+      return;
+    }
     if(a==="start"){
-      if(m==="open"){start(n,{p_kind:"open",p_minutes:null,p_end:null,p_label:"مفتوح"});}
-      else {start(n,{p_kind:"timed",p_minutes:parseInt(m,10),p_end:null,p_label:(m==="60"?"ساعة":m==="120"?"ساعتين":m+" دقيقة")});}
+      var rate=multiMode[n]?MULTI_RATE:30;
+      if(m==="open"){start(n,{p_kind:"open",p_minutes:null,p_end:null,p_label:"مفتوح",p_rate:rate});}
+      else {start(n,{p_kind:"timed",p_minutes:parseInt(m,10),p_end:null,p_label:(m==="60"?"ساعة":m==="120"?"ساعتين":m+" دقيقة"),p_rate:rate});}
     }
   });
 
@@ -483,7 +532,7 @@
     var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(p[0],10),parseInt(p[1],10),0,0);
     if(end.getTime()<=Date.now()+30000){toast("وقت النهاية لازم يكون بعد دلوقتي");return;}
     closeModal();
-    start(n,{p_kind:"range",p_minutes:null,p_end:end.toISOString(),p_label:"لحد "+to});
+    start(n,{p_kind:"range",p_minutes:null,p_end:end.toISOString(),p_label:"لحد "+to,p_rate:(multiMode[n]?MULTI_RATE:30)});
   };
 
   // ---------- receipt ----------
@@ -491,18 +540,24 @@
     var r=null; closedAll.forEach(function(x){if(x.id===id){r=x;}});
     if(!r){toast("مش لاقي الفاتورة");return;}
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"}[r.kind]||r.kind;
-    var s=screens.filter(function(x){return x.num===r.screen_num;})[0]||{price_per_hour:30};
-    var rate=Number(s.price_per_hour||30);
+    var until=r.closed_ts?new Date(r.closed_ts).getTime():null;
+    var gs=segs(r,until);
+    var total=sessionPrice(r,until);
+    var rowsHtml=gs.map(function(g){
+      var mins=Math.max(1,Math.ceil((g.to-g.from)/60000));
+      return '<div class="r" style="font-size:13px"><span>'+hhmmOf(new Date(g.from).toISOString())+' - '+hhmmOf(new Date(g.to).toISOString())+
+             '</span><span>'+mins+' د × '+money(g.rate/60)+' = '+money(mins*g.rate/60)+'</span></div>';
+    }).join("");
     $("paper").innerHTML='<h1>بلايستيشن فايف</h1>'+
       '<div class="inv">فاتورة رقم '+r.id+'</div><hr>'+
       '<div class="r"><span>الجهاز رقم</span><b>'+r.screen_num+'</b></div>'+
       '<div class="r"><span>نوع الوقت</span><span>'+kindAr+'</span></div>'+
-      '<div class="r"><span>البداية</span><span>'+new Date(r.start_ts).toLocaleString("ar-EG")+'</span></div>'+
-      '<div class="r"><span>النهاية</span><span>'+(r.closed_ts?new Date(r.closed_ts).toLocaleString("ar-EG"):"—")+'</span></div>'+
-      '<div class="r"><span>المدة</span><span>'+(r.minutes||0)+' دقيقة</span></div>'+
-      '<div class="r"><span>سعر الدقيقة</span><span>'+money(rate/60)+' جنيه</span></div>'+
-      '<div class="r"><span>سعر الساعة</span><span>'+money(rate)+' جنيه</span></div><hr>'+
-      '<div class="r tot"><span>الإجمالي</span><span>'+money(r.price)+' جنيه</span></div><hr>'+
+      '<div class="r"><span>البداية</span><span>'+hhmmOf(r.start_ts)+'</span></div>'+
+      '<div class="r"><span>النهاية</span><span>'+(r.closed_ts?hhmmOf(r.closed_ts):"—")+'</span></div>'+
+      '<div class="r"><span>المدة</span><span>'+(r.minutes||0)+' دقيقة</span></div><hr>'+
+      '<div class="sub" style="text-align:right;font-size:12px;margin-bottom:4px">تفاصيل الوقت:</div>'+
+      rowsHtml+'<hr>'+
+      '<div class="r tot"><span>الإجمالي</span><span>'+money(total)+' جنيه</span></div><hr>'+
       '<div class="foot">شكرًا لزيارتكم</div>'+
       '<div class="no-print"><button onclick="window.print()">إعادة طباعة</button>'+
       '<button onclick="document.getElementById(\'receiptOverlay\').classList.remove(\'on\')">إغلاق</button></div>';
