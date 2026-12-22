@@ -116,6 +116,16 @@
     -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}
   .start::before{background:linear-gradient(135deg,#9FD4FF,#3E9BFF 45%,#38E1C6)}
   .stop::before{background:linear-gradient(135deg,#FFC2C8,#FF5468 45%,#FFB86B)}
+  .multiOn{background:linear-gradient(180deg,#5BFF9E,#00C853)!important;color:#03250F!important;
+    border:0!important;border-radius:14px!important;font-weight:800!important;letter-spacing:-.01em!important;
+    box-shadow:0 0 0 2px rgba(91,255,158,.65),0 0 26px -4px rgba(0,230,118,.75),0 14px 30px -18px rgba(0,200,83,.9)!important;
+    position:relative;isolation:isolate}
+  .multiOn::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;
+    background:linear-gradient(135deg,#EAFFF3,#5BFF9E 55%,#00E676);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}
+  .btns button.multiOn{font-size:12.5px!important;white-space:nowrap;padding:14px 6px!important}
+  .tile.multi{border-color:rgba(91,255,158,.55);box-shadow:0 0 0 1px rgba(91,255,158,.35),0 26px 50px -34px rgba(0,0,0,.95)}
   .receipt{background:linear-gradient(180deg,#39E08C,#17A45E)!important;border-color:rgba(255,255,255,.4)!important;
     color:#042415!important;font-weight:700!important}
   .dev{font-size:10px;color:#FFB4BD}
@@ -460,7 +470,7 @@
       var isMulti=rate>30.5;
       var st=(a.kind==="open")?"مفتوح":("شغال · "+(a.label||""));
       var ext=(a.kind==="open")?"":'<button data-a="ext" data-m="60">زود ساعة</button>';
-      var mb='<button class="mbtn '+(isMulti?"start":"")+'" data-a="multi">'+(isMulti?"عادي":"ملتي")+'</button>';
+      var mb='<button class="mbtn '+(isMulti?"multiOn":"")+'" data-a="multi">'+(isMulti?"● ملتي شغال":"ملتي")+'</button>';
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+stats+
              '<div class="sub3 rate">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
@@ -474,7 +484,7 @@
              '<button data-a="start" data-m="120">ساعتين</button>'+
              '<button data-a="start" data-m="open">أوبن</button>'+
              '<button data-a="range">من / إلى</button>'+
-             '<button class="wide '+(multi?"start":"")+'" data-a="multi">'+(multi?"ملتي شغال (40/ساعة)":"ملتي (40/ساعة)")+'</button>'+
+             '<button class="wide '+(multi?"multiOn":"")+'" data-a="multi">'+(multi?"● ملتي شغال":"ملتي (40/ساعة)")+'</button>'+
            '</div>';
   }
   function elapsed(a){return Math.max((Date.now()-ts(a.start_ts))/1000,0);}
@@ -485,7 +495,7 @@
     screens.forEach(function(s){
       var el=$("tile"+s.num);
       if(!el){el=document.createElement("div");el.id="tile"+s.num;el.className="tile";grid.appendChild(el);}
-      var a=act(s), key=a?("on"+a.id):("off"+(lastBy[s.num]?lastBy[s.num].id:""));
+      var a=act(s), key=a?("on"+a.id):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0));
       if(el.dataset.key!==key){el.dataset.key=key;el.innerHTML=tileHTML(s);}
       var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
       el.className="tile"+(a?" active":"")+(warn?" warn":"");
@@ -497,7 +507,8 @@
           :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+fmt(e)));
         var rr=currentRate(a), rl=el.querySelector(".rate");
         var mbtn=el.querySelector(".mbtn");
-        if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"عادي":"ملتي";mbtn.className="mbtn"+(mm?" start":"");}
+        if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"● ملتي شغال":"ملتي";mbtn.className="mbtn"+(mm?" multiOn":"");}
+        el.classList.toggle("multi",rr>30.5);
         if(rl){rl.innerHTML='سعر الدقيقة: '+money(rr/60)+(rr>30.5?' <b>(ملتي)</b>':'');}
       }
     });
