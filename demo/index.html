@@ -129,6 +129,29 @@
     color:#CFFBDF;background:rgba(47,208,122,.14);border:1px solid rgba(47,208,122,.5);
     border-radius:999px;padding:8px 12px;font-variant-numeric:tabular-nums}
   #report{display:none}
+  #drinksView{display:none}
+  .din{flex:1 1 120px;min-width:0;font:inherit;font-size:15px;padding:11px 13px;border-radius:12px;
+    border:1px solid var(--line-2);background:rgba(0,20,50,.45);color:var(--text)}
+  .din.p{flex:0 1 90px;font-family:var(--mono);text-align:center}
+  .dbar{font-size:10.5px;color:#BFD6F5;letter-spacing:.12em;margin:6px 0 0}
+  .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .dbtn{font:inherit;font-size:12px;font-weight:600;color:var(--text);padding:8px 4px;border-radius:12px;
+    border:1px solid var(--line-2);background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:2px;align-items:center}
+  .dbtn b{font-size:11px;font-weight:500;color:#BFD6F5;font-family:var(--mono)}
+  .dbtn:active{transform:scale(.97)}
+  .dlist{display:flex;flex-wrap:wrap;gap:5px}
+  .dchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:4px 4px 4px 9px;border-radius:999px;
+    background:rgba(62,155,255,.16);border:1px solid rgba(62,155,255,.5);color:#E6F1FF}
+  .dchip b{font-family:var(--mono);font-weight:600}
+  .dchip button{font:inherit;font-size:13px;line-height:1;padding:1px 6px;border-radius:999px;border:0;
+    background:rgba(255,77,99,.35);color:#fff}
+  .trows{display:flex;flex-direction:column;gap:3px;padding:6px 0 2px;border-top:1px solid rgba(255,255,255,.12)}
+  .trow{display:flex;justify-content:space-between;font-size:12px;color:#DCEBFF}
+  .trow span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .trow.tot{font-size:15px;font-weight:800;color:#fff;margin-top:2px}
+  #drinkRows input{font:inherit;font-size:14px;padding:9px 11px;border-radius:10px;border:1px solid var(--line-2);
+    background:rgba(0,20,50,.45);color:var(--text);width:100%}
+  #drinkRows input.p{font-family:var(--mono);text-align:center}
   .rnote{font-size:11.5px;color:#9FB9DC;margin:-4px 0 12px;letter-spacing:.02em}
   .chg{display:inline-block;background:rgba(255,184,107,.18);border:1px solid rgba(255,184,107,.55);
     color:#FFD9A8;font-size:10px;padding:2px 8px;border-radius:999px;margin-inline-start:6px;letter-spacing:.08em}
@@ -272,6 +295,7 @@
 <div class="tabs">
   <button id="tabS" class="sel">الأجهزة</button>
   <button id="tabR">التقارير</button>
+  <button id="tabD">المشروبات</button>
 </div>
 <div class="grid" id="grid"></div>
 
@@ -285,12 +309,23 @@
   <div class="cards">
     <div class="card"><div class="k">إيراد اليوم</div><div class="v"><span id="rRev">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s" id="rDate">—</div></div>
     <div class="card"><div class="k">عدد الجلسات</div><div class="v" id="rCount">0</div><div class="s" id="rAvg">متوسط المدة —</div></div>
+    <div class="card"><div class="k">إيراد المشروبات</div><div class="v"><span id="rDrinks">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s">مشروبات اليوم</div></div>
+    <div class="card"><div class="k">إجمالي اليوم</div><div class="v"><span id="rGrand">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s">لعب + مشروبات</div></div>
   </div>
   <button class="ghost" id="btnCsv">تنزيل CSV لليوم المختار</button>
   <h2>حسب الجهاز</h2>
-  <table><thead><tr><th>جهاز</th><th>جلسات</th><th>دقايق</th><th>الإيراد</th></tr></thead><tbody id="devRows"></tbody></table>
+  <table><thead><tr><th>جهاز</th><th>جلسات</th><th>دقايق</th><th>وقت اللعب</th><th>مشروبات</th></tr></thead><tbody id="devRows"></tbody></table>
   <h2>كل الجلسات المخلصة</h2>
   <table><thead><tr><th>جهاز</th><th>من</th><th>إلى</th><th>دقايق</th><th>السعر</th><th>فاتورة</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div id="drinksView">
+  <div class="daybar"><label>قايمة المشروبات</label></div>
+  <table><thead><tr><th>الاسم</th><th>السعر</th><th></th></tr></thead><tbody id="drinkRows"></tbody></table>
+  <div class="daybar" style="margin-top:12px">
+    <input id="newDrinkName" placeholder="اسم مشروب جديد" class="din">
+    <input id="newDrinkPrice" type="number" inputmode="decimal" placeholder="السعر" class="din p">
+    <button id="btnAddDrink" class="ghost" style="width:auto;padding:11px 16px">إضافة</button>
+  </div>
 </div>
 <footer>العدّاد على السيرفر المحلي · الصفحة بتعرض وتبعت أوامر</footer>
 <div id="toast" role="status"></div>
@@ -321,7 +356,7 @@
   // =================================
 
   var $=function(id){return document.getElementById(id);};
-  var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedAll=[], closedToday=0, todayCount=0;
+  var token=localStorage.getItem("ps_token")||"", screens=[], active=[], lastBy={}, closedAll=[], closedToday=0, todayCount=0, drinksCat=[], closedDrinks=0;
   var alerted={}, audioCtx=null, lastBeep=0, pending=null;
   var multiMode={};
   try{multiMode=JSON.parse(localStorage.getItem('psMulti')||'{}')||{};}catch(e){multiMode={};}
@@ -338,6 +373,9 @@
   var MULTI_RATE=40;
   var MIN_REV=5;
   function counted(x){return (Number(x.price)||0)>=MIN_REV;}
+  function dList(x){return (x&&x.drinks)||[];}
+  function dTotal(x){return dList(x).reduce(function(a,d){return a+(Number(d.price)||0)*(Number(d.qty)||1);},0);}
+  function grand(x,until){return sessionPrice(x,until)+dTotal(x);}
   function changeChip(x){return counted(x)?"":' <span class="chg">فكة</span>';}
   function segs(sess,untilMs){
     var rs=(sess.session_rates||[]).slice().sort(function(a,b){return new Date(a.from_ts)-new Date(b.from_ts);});
@@ -453,10 +491,10 @@
     rpc("shop_snapshot",{p_shop:SHOP_ID}).then(function(snap){
       if(!snap){return;}
       var sig=JSON.stringify(snap);
-      screens=snap.screens||[]; active=snap.active||[]; closedAll=snap.closed||[];
+      screens=snap.screens||[]; active=snap.active||[]; closedAll=snap.closed||[]; drinksCat=snap.drinks||[];
       lastBy={}; closedAll.forEach(function(s){ if(!lastBy[s.screen_num]){lastBy[s.screen_num]=s;} });
       var t=snap.today||{};
-      closedToday=Number(t.sum)||0; todayCount=Number(t.n)||0;
+      closedToday=Number(t.sum)||0; todayCount=Number(t.n)||0; closedDrinks=Number(t.drinks)||0;
       $("cloudbar").style.display="none";
       if(sig===lastSnap){return;}
       lastSnap=sig;
@@ -493,7 +531,21 @@
       return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">'+st+'</div></div>'+
              '<div class="time"></div><div class="sub2"></div>'+stats+
              '<div class="sub3 rate">سعر الدقيقة: '+money(rate/60)+(isMulti?' <b>(ملتي)</b>':'')+'</div>'+
-             '<div class="btns">'+ext+mb+'<button class="stop wide" data-a="stop">إيقاف</button></div>';
+             '<div class="dbar">إضافة مشروب</div>'+
+             '<div class="dgrid">'+drinksCat.map(function(d){
+                return '<button class="dbtn" data-a="drink" data-id="'+d.id+'">'+d.name+'<b>'+money(d.price)+' ج</b></button>';
+             }).join("")+'</div>'+
+             '<div class="dlist">'+dList(a).map(function(d){
+                return '<span class="dchip">'+d.name+' ×'+(d.qty||1)+' <b>'+money((Number(d.price)||0)*(Number(d.qty)||1))+' ج</b>'+
+                       '<button data-a="undrink" data-id="'+d.id+'" title="شيل">×</button></span>';
+             }).join("")+'</div>'+
+             '<div class="trows">'+
+               '<div class="trow"><span>وقت اللعب</span><span class="tPlay">'+money(sessionPrice(a,null))+' ج</span></div>'+
+               '<div class="trow"><span>المشروبات</span><span class="tDrinks">'+money(dTotal(a))+' ج</span></div>'+
+               '<div class="trow tot"><span>الإجمالي</span><span class="tTotal">'+money(grand(a,null))+' ج</span></div>'+
+             '</div>'+
+             '<div class="btns">'+ext+mb+'<button data-a="cleardrinks">مسح المشروبات</button>'+
+               '<button class="stop wide" data-a="stop">إيقاف وطباعة فاتورة</button></div>';
     }
     var multi=!!multiMode[s.num];
     return '<div class="hd"><div class="num">'+s.num+tier+'</div><div class="status">فاضي</div></div>'+lastBtn+
@@ -514,7 +566,7 @@
     screens.forEach(function(s){
       var el=$("tile"+s.num);
       if(!el){el=document.createElement("div");el.id="tile"+s.num;el.className="tile";grid.appendChild(el);}
-      var a=act(s), key=a?("on"+a.id):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0));
+      var a=act(s), key=a?("on"+a.id+"d"+dList(a).map(function(x){return x.id;}).join(".")):("off"+(lastBy[s.num]?lastBy[s.num].id:"")+"m"+(multiMode[s.num]?1:0));
       if(el.dataset.key!==key){el.dataset.key=key;el.innerHTML=tileHTML(s);}
       var rem=a?remaining(a):null, warn=!!(a&&rem!==null&&rem<=300);
       el.className="tile"+(a?" active":"")+(warn?" warn":"")+((!a&&multiMode[s.num])?" multi":"");
@@ -524,6 +576,9 @@
         var e=elapsed(a), p=sessionPrice(a,null);
         el.querySelector(".sub2").textContent=(a.kind==="open")?("مفتوح · "+money(p)+" جنيه · "+fmt(e))
           :(warn?("فاضل "+fmt(rem)+" · "+money(p)+" جنيه"):(money(p)+" جنيه · "+fmt(e)));
+        var tp=el.querySelector(".tPlay"); if(tp){tp.textContent=money(p)+" ج";
+          var td=el.querySelector(".tDrinks"); if(td) td.textContent=money(dTotal(a))+" ج";
+          var tt=el.querySelector(".tTotal"); if(tt) tt.textContent=money(p+dTotal(a))+" ج";}
         var rr=currentRate(a), rl=el.querySelector(".rate");
         var mbtn=el.querySelector(".mbtn");
         if(mbtn){var mm=rr>30.5;mbtn.textContent=mm?"● ملتي شغال":"ملتي";mbtn.className="mbtn"+(mm?" multiOn":"");}
@@ -533,7 +588,7 @@
     });
     $("sActive").textContent=nActive;
     $("sCount").textContent=todayCount+nActive;
-    $("sTotal").textContent=money(closedToday+live);
+    $("sTotal").textContent=money(closedToday+closedDrinks+live+active.reduce(function(a,x){return a+dTotal(x);},0));
     checkAlerts();
   }
   function checkAlerts(){
@@ -585,6 +640,27 @@
       return;
     }
     if(a==="range"){openModal(n);return;}
+    if(a==="drink"){
+      rpc("add_drink",{p_shop:SHOP_ID,p_screen:n,p_drink:parseInt(b.dataset.id,10)})
+        .then(function(){toast("اتضاف على الحساب");load();}).catch(function(e){toast(e.message);});
+      return;
+    }
+    if(a==="undrink"){
+      rpc("remove_drink",{p_shop:SHOP_ID,p_id:parseInt(b.dataset.id,10)})
+        .then(function(){toast("اتشال من الحساب");load();}).catch(function(e){toast(e.message);});
+      return;
+    }
+    if(a==="deldrink"){
+      rest("drinks?id=eq."+b.dataset.id,{method:"PATCH",body:{active:false}})
+        .then(function(){toast("اتشال من القايمة");load();}).catch(function(e){toast(e.message);});
+      return;
+    }
+    if(a==="cleardrinks"){
+      if(!confirm("تمسح كل المشروبات من الحساب؟")) return;
+      rpc("clear_drinks",{p_shop:SHOP_ID,p_screen:n})
+        .then(function(){toast("المشروبات اتمسحت");load();}).catch(function(e){toast(e.message);});
+      return;
+    }
     if(a==="multi"){
       var cur=active.filter(function(x){return x.screen_num===n;})[0];
       if(cur){
@@ -639,7 +715,7 @@
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"}[r.kind]||r.kind;
     var until=r.closed_ts?new Date(r.closed_ts).getTime():null;
     var gs=segs(r,until);
-    var total=sessionPrice(r,until);
+    var play=sessionPrice(r,until), dsum=dTotal(r), total=play+dsum;
     var totalSec=gs.reduce(function(a,g){return a+Math.max(0,(g.to-g.from)/1000);},0);
     var rowsHtml=gs.map(function(g){
       var sec=Math.max(0,(g.to-g.from)/1000);
@@ -655,6 +731,11 @@
       '<div class="r"><span>المدة</span><span dir="ltr">'+fmt(totalSec)+'</span></div><hr>'+
       '<div class="sub" style="text-align:right;font-size:12px;margin-bottom:4px">تفاصيل الوقت:</div>'+
       rowsHtml+'<hr>'+
+      (dsum>0?('<div class="sub" style="text-align:right;font-size:12px;margin:2px 0 4px">المشروبات:</div>'+
+        dList(r).map(function(d){return '<div class="r" style="font-size:13px"><span>'+d.name+' ×'+(d.qty||1)+'</span><span dir="ltr">'+
+          money((Number(d.price)||0)*(Number(d.qty)||1))+'</span></div>';}).join("")+
+        '<div class="r" style="font-size:13px;font-weight:700"><span>إجمالي المشروبات</span><span>'+money(dsum)+'</span></div><hr>'):"")+
+      '<div class="r"><span>وقت اللعب</span><span>'+money(play)+'</span></div>'+
       '<div class="r tot"><span>الإجمالي</span><span>'+money(total)+' جنيه</span></div>'+
       '<div style="font-size:11px;color:#666;text-align:center">التقريب لأقرب جنيه</div><hr>'+
       '<div class="foot">شكرًا لزيارتكم</div>'+
@@ -678,13 +759,17 @@
     $("rCount").textContent=list.length;
     $("rAvg").textContent=paid.length?("متوسط المدة "+Math.round(mins/paid.length)+" دقيقة"):"مفيش جلسات محسوبة في اليوم ده";
     $("rNote").textContent="الإيراد محسوب من الجلسات 5 جنيه وطالع · "+list.filter(function(x){return !counted(x);}).length+" جلسة فكة مستبعدة";
+    var dRev=list.reduce(function(a,x){return a+dTotal(x);},0);
+    $("rDrinks").textContent=money(dRev);
+    $("rGrand").textContent=money(rev+dRev);
     var by={};
-    list.forEach(function(x){var k=x.screen_num;by[k]=by[k]||{n:0,m:0,p:0};by[k].n++;
+    list.forEach(function(x){var k=x.screen_num;by[k]=by[k]||{n:0,m:0,p:0,d:0};by[k].n++;
+      by[k].d+=dTotal(x);
       if(counted(x)){by[k].m+=Number(x.minutes)||0;by[k].p+=Number(x.price)||0;}});
     var keys=Object.keys(by).sort(function(a,b){return Number(a)-Number(b);});
     $("devRows").innerHTML=keys.map(function(k){
-      return "<tr><td>جهاز "+k+"</td><td>"+by[k].n+"</td><td>"+by[k].m+"</td><td>"+money(by[k].p)+"</td></tr>";
-    }).join("")||'<tr><td colspan="4" class="muted">مفيش جلسات</td></tr>';
+      return "<tr><td>جهاز "+k+"</td><td>"+by[k].n+"</td><td>"+by[k].m+"</td><td>"+money(by[k].p)+"</td><td>"+money(by[k].d)+"</td></tr>";
+    }).join("")||'<tr><td colspan="5" class="muted">مفيش جلسات</td></tr>';
     $("rows").innerHTML=list.map(function(x){
       return "<tr><td>جهاز "+x.screen_num+changeChip(x)+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
              "<td>"+(x.minutes||0)+"</td><td>"+money(x.price)+"</td>"+
@@ -696,19 +781,23 @@
     dayKey=d;
     $("rDate").textContent=d;
     var a=new Date(d+"T00:00:00"), b2=new Date(a.getTime()+86400000);
-    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts)&shop_id=eq."+SHOP_ID+
+    rest("sessions?select=id,screen_num,kind,start_ts,closed_ts,end_ts,minutes,price,rate_per_hour,session_rates(rate_per_hour,from_ts),session_drinks(name,price,qty,removed_at)&shop_id=eq."+SHOP_ID+
          "&status=in.(done,stopped)&start_ts=gte."+a.toISOString()+"&start_ts=lt."+b2.toISOString()+"&order=closed_ts.desc&limit=500")
-      .then(function(list){ if(dayKey!==d){return;} dayRows=list||[]; drawReport(dayRows); })
+      .then(function(list){
+        if(dayKey!==d){return;}
+        dayRows=(list||[]).map(function(x){x.drinks=(x.session_drinks||[]).filter(function(d){return !d.removed_at;});return x;});
+        drawReport(dayRows);
+      })
       .catch(function(e){ $("rows").innerHTML='<tr><td colspan="6" class="muted">مش قادر أجيب بيانات اليوم: '+e.message+'</td></tr>'; });
   }
   function csv(){
-    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","سعر الدقيقة","الإجمالي","محسوب في الإيراد"];
+    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","وقت اللعب","المشروبات","الإجمالي","محسوب في الإيراد"];
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"};
     var lines=[head.join(",")];
     (dayRows.length?dayRows:[]).slice().reverse().forEach(function(x){
       var rate=(Number(x.price)||0)/(Number(x.minutes)||1);
       lines.push([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
-                  x.minutes||0,money(rate),money(x.price),counted(x)?"نعم":"لا (فكة)"].join(","));
+                  x.minutes||0,money(x.price),money(dTotal(x)),money((Number(x.price)||0)+dTotal(x)),counted(x)?"نعم":"لا (فكة)"].join(","));
     });
     var blob=new Blob([String.fromCharCode(65279)+lines.join(String.fromCharCode(10))],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a");
@@ -717,14 +806,37 @@
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     toast("اتنزّل CSV");
   }
-  function showTab(r){
-    $("grid").style.display=r?"none":"grid";
-    $("report").style.display=r?"block":"none";
-    $("tabS").className=r?"":"sel"; $("tabR").className=r?"sel":"";
-    if(r){loadReport();}
+  function showTab(which){
+    $("grid").style.display=which==="s"?"grid":"none";
+    $("report").style.display=which==="r"?"block":"none";
+    $("drinksView").style.display=which==="d"?"block":"none";
+    $("tabS").className=which==="s"?"sel":""; $("tabR").className=which==="r"?"sel":""; $("tabD").className=which==="d"?"sel":"";
+    if(which==="r"){loadReport();}
+    if(which==="d"){loadDrinks();}
   }
-  $("tabS").onclick=function(){showTab(false);};
-  $("tabR").onclick=function(){showTab(true);};
+  $("tabS").onclick=function(){showTab("s");};
+  $("tabR").onclick=function(){showTab("r");};
+  $("tabD").onclick=function(){showTab("d");};
+  function loadDrinks(){
+    $("drinkRows").innerHTML=drinksCat.map(function(d){
+      return '<tr><td><input value="'+String(d.name).replace(/"/g,"&quot;")+'" data-dn="'+d.id+'"></td>'+
+             '<td><input class="p" type="number" inputmode="decimal" value="'+d.price+'" data-dp="'+d.id+'"></td>'+
+             '<td><button class="ghost" data-a="deldrink" data-id="'+d.id+'" style="width:auto;padding:8px 12px">حذف</button></td></tr>';
+    }).join("")||'<tr><td colspan="3" class="muted">مفيش مشروبات — ضيف من تحت</td></tr>';
+  }
+  $("drinkRows").addEventListener("change",function(e){
+    var t=e.target, id=t.dataset.dn||t.dataset.dp;
+    if(!id) return;
+    var body=t.dataset.dn?{name:(t.value||"").trim()}:{price:parseFloat(t.value)||0};
+    rest("drinks?id=eq."+id,{method:"PATCH",body:body}).then(function(){toast("اتحفظ");load();}).catch(function(err){toast(err.message);});
+  });
+  $("btnAddDrink").onclick=function(){
+    var n=($("newDrinkName").value||"").trim(), pr=parseFloat($("newDrinkPrice").value)||0;
+    if(!n){toast("اكتب اسم المشروب");return;}
+    rest("drinks",{method:"POST",body:{shop_id:SHOP_ID,name:n,price:pr}})
+      .then(function(){$("newDrinkName").value="";$("newDrinkPrice").value="";toast("اتضاف");load();})
+      .catch(function(err){toast(err.message);});
+  };
   $("btnCsv").onclick=csv;
   $("rPick").value=ymd(new Date());
   $("rPick").onchange=function(){loadReport();};
