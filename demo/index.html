@@ -129,6 +129,9 @@
     color:#CFFBDF;background:rgba(47,208,122,.14);border:1px solid rgba(47,208,122,.5);
     border-radius:999px;padding:8px 12px;font-variant-numeric:tabular-nums}
   #report{display:none}
+  .rnote{font-size:11.5px;color:#9FB9DC;margin:-4px 0 12px;letter-spacing:.02em}
+  .chg{display:inline-block;background:rgba(255,184,107,.18);border:1px solid rgba(255,184,107,.55);
+    color:#FFD9A8;font-size:10px;padding:2px 8px;border-radius:999px;margin-inline-start:6px;letter-spacing:.08em}
   .daybar{display:flex;align-items:center;gap:9px;margin-bottom:12px;flex-wrap:wrap}
   .daybar label{font-size:11.5px;color:#BFD6F5;letter-spacing:.16em;display:flex;align-items:center;gap:10px}
   .daybar label::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,#3E9BFF,transparent)}
@@ -278,6 +281,7 @@
     <input type="date" id="rPick">
     <button id="btnToday" class="ghost" style="width:auto;padding:11px 16px">النهاردة</button>
   </div>
+  <div id="rNote" class="rnote">—</div>
   <div class="cards">
     <div class="card"><div class="k">إيراد اليوم</div><div class="v"><span id="rRev">0</span> <span class="muted" style="font-size:12px">جنيه</span></div><div class="s" id="rDate">—</div></div>
     <div class="card"><div class="k">عدد الجلسات</div><div class="v" id="rCount">0</div><div class="s" id="rAvg">متوسط المدة —</div></div>
@@ -332,6 +336,9 @@
   function ts(s){return s?new Date(s).getTime():null;}
   function priceOf(sec,rate){return Math.round(Math.max(sec,0)*rate/3600);}
   var MULTI_RATE=40;
+  var MIN_REV=5;
+  function counted(x){return (Number(x.price)||0)>=MIN_REV;}
+  function changeChip(x){return counted(x)?"":' <span class="chg">فكة</span>';}
   function segs(sess,untilMs){
     var rs=(sess.session_rates||[]).slice().sort(function(a,b){return new Date(a.from_ts)-new Date(b.from_ts);});
     if(!rs.length){rs=[{rate_per_hour:sess.rate_per_hour||30,from_ts:sess.start_ts}];}
@@ -468,7 +475,7 @@
   function statsFor(num){
     var dayStart=new Date();dayStart.setHours(0,0,0,0);
     var rows=closedAll.filter(function(x){return x.screen_num===num && new Date(x.start_ts).getTime()>=dayStart.getTime();});
-    var rev=rows.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+    var rev=rows.filter(counted).reduce(function(a,x){return a+(Number(x.price)||0);},0);
     return {n:rows.length, rev:rev};
   }
   function tileHTML(s){
@@ -664,19 +671,22 @@
   var dayRows=[], dayKey="";
   function ymd(d){var p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
   function drawReport(list){
-    var rev=list.reduce(function(a,x){return a+(Number(x.price)||0);},0);
-    var mins=list.reduce(function(a,x){return a+(Number(x.minutes)||0);},0);
+    var paid=list.filter(counted);
+    var rev=paid.reduce(function(a,x){return a+(Number(x.price)||0);},0);
+    var mins=paid.reduce(function(a,x){return a+(Number(x.minutes)||0);},0);
     $("rRev").textContent=money(rev);
     $("rCount").textContent=list.length;
-    $("rAvg").textContent=list.length?("متوسط المدة "+Math.round(mins/list.length)+" دقيقة"):"مفيش جلسات في اليوم ده";
+    $("rAvg").textContent=paid.length?("متوسط المدة "+Math.round(mins/paid.length)+" دقيقة"):"مفيش جلسات محسوبة في اليوم ده";
+    $("rNote").textContent="الإيراد محسوب من الجلسات 5 جنيه وطالع · "+list.filter(function(x){return !counted(x);}).length+" جلسة فكة مستبعدة";
     var by={};
-    list.forEach(function(x){var k=x.screen_num;by[k]=by[k]||{n:0,m:0,p:0};by[k].n++;by[k].m+=Number(x.minutes)||0;by[k].p+=Number(x.price)||0;});
+    list.forEach(function(x){var k=x.screen_num;by[k]=by[k]||{n:0,m:0,p:0};by[k].n++;
+      if(counted(x)){by[k].m+=Number(x.minutes)||0;by[k].p+=Number(x.price)||0;}});
     var keys=Object.keys(by).sort(function(a,b){return Number(a)-Number(b);});
     $("devRows").innerHTML=keys.map(function(k){
       return "<tr><td>جهاز "+k+"</td><td>"+by[k].n+"</td><td>"+by[k].m+"</td><td>"+money(by[k].p)+"</td></tr>";
     }).join("")||'<tr><td colspan="4" class="muted">مفيش جلسات</td></tr>';
     $("rows").innerHTML=list.map(function(x){
-      return "<tr><td>جهاز "+x.screen_num+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
+      return "<tr><td>جهاز "+x.screen_num+changeChip(x)+"</td><td>"+hhmmOf(x.start_ts)+"</td><td>"+hhmmOf(x.closed_ts||x.end_ts)+"</td>"+
              "<td>"+(x.minutes||0)+"</td><td>"+money(x.price)+"</td>"+
              '<td><a href="#" data-receipt="'+x.id+'" style="display:inline-block;padding:7px 10px;border-radius:9px;background:#2ecc71;color:#05230f;font-weight:700;text-decoration:none">فاتورة #'+x.id+"</a></td></tr>";
     }).join("")||'<tr><td colspan="6" class="muted">مفيش جلسات في اليوم ده</td></tr>';
@@ -692,13 +702,13 @@
       .catch(function(e){ $("rows").innerHTML='<tr><td colspan="6" class="muted">مش قادر أجيب بيانات اليوم: '+e.message+'</td></tr>'; });
   }
   function csv(){
-    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","سعر الدقيقة","الإجمالي"];
+    var head=["رقم الفاتورة","الجهاز","النوع","البداية","النهاية","الدقايق","سعر الدقيقة","الإجمالي","محسوب في الإيراد"];
     var kindAr={timed:"بالساعة",open:"مفتوح",range:"وقت مخصوص"};
     var lines=[head.join(",")];
     (dayRows.length?dayRows:[]).slice().reverse().forEach(function(x){
       var rate=(Number(x.price)||0)/(Number(x.minutes)||1);
       lines.push([x.id,x.screen_num,kindAr[x.kind]||x.kind,dtOf(x.start_ts),dtOf(x.closed_ts||x.end_ts),
-                  x.minutes||0,money(rate),money(x.price)].join(","));
+                  x.minutes||0,money(rate),money(x.price),counted(x)?"نعم":"لا (فكة)"].join(","));
     });
     var blob=new Blob([String.fromCharCode(65279)+lines.join(String.fromCharCode(10))],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a");
